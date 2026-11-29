@@ -1,4 +1,4 @@
-![Training an MLP for Nonlinear Binary Classification, Oakland University student project](Assignment1-MLP-Nonlinear-Classification/assets/banner.png)
+![Training an MLP for Nonlinear Binary Classification, Oakland University student project](AI-Projects/Assignment1-MLP-Nonlinear-Classification/assets/banner.png)
 
 # AI Course Projects
 
@@ -8,7 +8,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 
 | Project | What it does |
 |---|---|
-| [Assignment 1: MLP for nonlinear classification](Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
+| [Assignment 1: MLP for nonlinear classification](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
 
 ## Assignment 1 at a glance
 
@@ -25,11 +25,15 @@ The test set has no labels, so test accuracy is unknown. The data is one synthet
 
 | What | Link |
 |---|---|
-| Original submission | [submission/](Assignment1-MLP-Nonlinear-Classification/submission/) |
-| Source code | [src/](Assignment1-MLP-Nonlinear-Classification/src/) |
-| Extension report and slides | [docs/](Assignment1-MLP-Nonlinear-Classification/docs/) |
-| Extension notebook | [notebooks/](Assignment1-MLP-Nonlinear-Classification/notebooks/) |
-| Interactive demo (download, then open) | [demo.html](Assignment1-MLP-Nonlinear-Classification/docs/demo.html) |
+| Code | [src/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/src/), [tests/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/tests/) |
+| Submitted notebook | [notebook](AI-Projects/Assignment1-MLP-Nonlinear-Classification/submission/assignment1_manidipdeb_notebook.ipynb) |
+| Extension notebook | [notebooks/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/notebooks/) |
+| Submitted report | [report](AI-Projects/Assignment1-MLP-Nonlinear-Classification/submission/assignment1_manidipdeb_report.pdf) |
+| Extension report | [report](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_extension_report.pdf) |
+| Slides | [PowerPoint](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_slides.pptx), [PDF](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_slides.pdf) |
+| Outputs | [predictions](AI-Projects/Assignment1-MLP-Nonlinear-Classification/submission/assignment1_manidipdeb_predictions.csv), [figures/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/), [results/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/results/) |
+| Banner and logos | [assets/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/assets/) |
+| Interactive demo (download, then open) | [demo.html](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/demo.html) |
 
 ## Run
 
