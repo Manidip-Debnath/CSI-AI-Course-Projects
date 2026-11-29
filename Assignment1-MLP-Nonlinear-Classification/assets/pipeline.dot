@@ -1,0 +1,9 @@
+digraph P { rankdir=TB; dpi=200; nodesep=0.35; ranksep=0.55;
+  node [shape=box, style="rounded,filled", fillcolor="#f4efe2", color="#887149", penwidth=1.6, fontname="Arial", fontsize=22, margin="0.2,0.14"];
+  edge [color="#111111"];
+  data [label="train.csv (3000 rows)\nx1, x2, label"]; split [label="80/20 split\nseed 0"]; scale [label="Standardise\nmean and sd of train.csv"];
+  mlp [label="MLP 2-64-64-1, ReLU\nBCE loss, Adam"]; ck [label="LR on plateau, 100 epochs\nkeep best validation epoch"];
+  ev [label="Validation\naccuracy, AUC, confusion"]; test [label="test.csv (1500 rows)\npredictions"];
+  checks [label="Extension: baselines, scaling,\nsizes, seeds, cross-validation,\nbehaviour outside the data"]; demo [label="Extension: interactive\nbrowser demo"];
+  {rank=same; data; split; scale} {rank=same; mlp; ck; ev} {rank=same; test; checks; demo}
+  data -> split -> scale; scale -> mlp; mlp -> ck -> ev; mlp -> test; ck -> checks; ev -> demo; }
