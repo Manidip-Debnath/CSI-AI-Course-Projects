@@ -1,0 +1,12 @@
+torch
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+python-pptx
+reportlab
+nbformat
+nbclient
+ipykernel
+pytest

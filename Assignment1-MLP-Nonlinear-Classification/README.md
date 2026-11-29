@@ -1,0 +1,95 @@
+<p align="center"><img src="assets/banner.png" alt="Oakland University student project banner" width="100%"></p>
+
+# Training an MLP for Nonlinear Binary Classification
+
+Manidip Debnath, Oakland University. AI course, Assignment 1. Student coursework.
+
+> Not an official Oakland University publication. The OU name and logos identify the course only and remain the university's trademarks.
+
+A PyTorch network separates two classes that a straight line cannot. The submission is kept unchanged; the extension reruns it, tests its claims and adds an interactive demo.
+
+## Submitted and added later
+| | What |
+|---|---|
+| **Submitted homework** | Notebook, report, predictions and figures in [`submission/`](submission/), unchanged |
+| **Added later** | Everything outside `submission/`: experiments, demo, report, slides, notebook, tests and documentation |
+
+AI assistance (Claude) was used to build the extension.
+
+## Pipeline
+<p align="center"><img src="assets/pipeline.png" alt="Pipeline diagram" width="100%"></p>
+
+## Interactive demo
+Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs no server or internet connection.
+
+- **Trained network:** point at the map to read the probability, and zoom out to see what happens outside the data.
+- **Train it yourself:** change layers, units, activation and learning rate, and watch the boundary form on synthetic points, your own clicks or your own CSV.
+
+<p align="center"><img src="figures/demo_playground.png" alt="Demo playground" width="80%"></p>
+
+## Reproducing the submission
+| Measure | Submitted report | Rerun of the submitted cells |
+| --- | --- | --- |
+| Validation accuracy | 95.50% | 95.50% |
+| AUC | 0.9737 | 0.9748 |
+| TN / FP / FN / TP | 304 / 1 / 26 / 269 | 304 / 1 / 26 / 269 |
+| Test predictions equal to submitted file | - | 1500 of 1500 |
+
+The AUC differs slightly because the submission approximated it with 200 thresholds.
+
+## Checking the claims
+| Claim in the submission | What the checks show |
+| --- | --- |
+| A linear model reaches about 77% | Holds roughly: 77.0% for a linear network (10 seeds); logistic regression 74.7% |
+| Without standardisation, training is slower and accuracy noticeably lower | Not on this data: 96.0% raw against 96.0% standardised (20 seeds) |
+| The ring encloses class 0 and the boundary is closed | Not correct: the data has a gap on the left and the class 0 region stays open there |
+| Two layers of 64 are comfortably enough | Holds, and much less is needed: 8 units reach 95.6% |
+| Keeping the best epoch adds about one point | The chosen score is optimistic: 96.3% on validation, 95.4% on untouched data |
+
+![Baselines](figures/01_baselines.png)
+
+![Standardisation](figures/02_scaling.png)
+
+![Network size](figures/03_sizes.png)
+
+## Outside the training data
+The dashed box is the range of the training data. Colours far outside it are extrapolation.
+
+![Behaviour outside the data](figures/04_outside_data.png)
+
+## More results
+- Five-fold cross-validation: 95.6% (std. dev. 0.8%).
+- With the inputs multiplied by 100, the median first epoch at 94% rises from 1 to 10: scale matters when it is far from 1.
+- Logistic regression with squared and product terms reaches 94.0%.
+- Twenty seeds agree on 1,438 of 1,500 test rows.
+- At (-8, 0.5), far outside the data, the reproduced model says class 0; 17 of 20 seeds agree.
+- Tanh does as well as ReLU; with no activation the network is only a linear model.
+
+![Reliability of the probabilities](figures/05_reliability.png)
+
+## Limitations
+- One synthetic two-feature dataset; nothing here shows how the method does elsewhere.
+- The test set has no labels, so test accuracy is unknown.
+- Comparisons between settings use validation accuracy at the best epoch, so absolute values are a little optimistic.
+- Most comparisons use 10 or 20 seeds and no significance test.
+
+## Run
+`train.csv` and `test.csv` are course material and are not stored here. Put them in `data/` (or set `A1_DATA`).
+```
+pip install -r requirements.txt
+python src/experiments.py
+python src/make_figures.py
+python src/make_demo.py
+python src/make_docs.py
+pytest -q tests
+```
+
+## Repository
+| Path | Contents |
+|---|---|
+| `submission/` | Original assignment files |
+| `src/` | Model, experiments and generators |
+| `notebooks/A1_extensions.ipynb` | Executed extension notebook |
+| `results/`, `figures/` | Numbers and plots |
+| `docs/` | Demo, report, slides, scope, project map, test report |
+| `tests/` | Tests that run without the course data |
