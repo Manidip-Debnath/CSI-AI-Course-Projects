@@ -8,6 +8,14 @@ Manidip Debnath, Oakland University. AI course, Assignment 1. Student coursework
 
 A PyTorch network separates two classes that a straight line cannot. The submission is kept unchanged; the extension reruns it, tests its claims and adds an interactive demo.
 
+![Assignment 1 at a glance](assets/glance.svg)
+
+![Boundary forming during training](figures/training.gif)
+
+*The boundary forming during training (a small 8-unit network, not the submitted one).*
+
+**Jump to:** [Demo](docs/demo.html) | [Summary](docs/SUMMARY.md) | [Slides](docs/A1_slides.pdf) | [Report](docs/A1_extension_report.pdf) | [Notebook](notebooks/A1_extensions.ipynb)
+
 ## Submitted and added later
 | | What |
 |---|---|
