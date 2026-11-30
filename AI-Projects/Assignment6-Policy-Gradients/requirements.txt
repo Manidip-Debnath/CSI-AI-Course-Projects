@@ -1,0 +1,9 @@
+numpy
+matplotlib
+pillow
+pandas
+torch
+python-pptx
+reportlab
+pytest
+nbformat

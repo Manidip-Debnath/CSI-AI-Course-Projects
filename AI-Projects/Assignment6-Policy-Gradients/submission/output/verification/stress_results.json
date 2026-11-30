@@ -1,0 +1,109 @@
+{
+ "TODO1 softmax": {
+  "n": 25000,
+  "fails": 0,
+  "max_err": 6.938893903907228e-15,
+  "secs": 2.3,
+  "examples": []
+ },
+ "TODO2 score": {
+  "n": 10000,
+  "fails": 0,
+  "max_err": 4.440892098500626e-16,
+  "secs": 1.5,
+  "examples": []
+ },
+ "TODO3 exact_gradient": {
+  "n": 10000,
+  "fails": 0,
+  "max_err": 4.145989107584569e-16,
+  "secs": 1.7,
+  "examples": []
+ },
+ "TODO4 est_mean_var (closed form)": {
+  "n": 10000,
+  "fails": 0,
+  "max_err": 8.881784197001252e-16,
+  "secs": 6.1,
+  "examples": []
+ },
+ "TODO4 est_mean_var (Monte Carlo)": {
+  "n": 100,
+  "fails": 1,
+  "max_err": 0.0017447540272627071,
+  "secs": 7.8,
+  "examples": [
+   "#78 mc err=0.000519"
+  ]
+ },
+ "TODO5 bandit_step": {
+  "n": 12000,
+  "fails": 0,
+  "max_err": 3.552713678800501e-15,
+  "secs": 1.4,
+  "examples": []
+ },
+ "TODO6 train_bandit (invariants)": {
+  "n": 1000,
+  "fails": 0,
+  "max_err": 0.0,
+  "secs": 5.7,
+  "examples": []
+ },
+ "TODO6 train_bandit (dist (0.5, 0.0))": {
+  "n": 1,
+  "fails": 0,
+  "max_err": 0.23346255646836805,
+  "secs": 10.0,
+  "examples": []
+ },
+ "TODO6 train_bandit (dist (0.5, 0.5))": {
+  "n": 1,
+  "fails": 0,
+  "max_err": 1.9686678153043027,
+  "secs": 8.9,
+  "examples": []
+ },
+ "TODO6 train_bandit (dist (10.0, 0.0))": {
+  "n": 1,
+  "fails": 0,
+  "max_err": 0.8783202380024242,
+  "secs": 9.4,
+  "examples": []
+ },
+ "TODO7 sample_action (2000 draws)": {
+  "n": 400,
+  "fails": 0,
+  "max_err": 0.029240118503570556,
+  "secs": 28.7,
+  "examples": []
+ },
+ "TODO8 returns_to_go": {
+  "n": 20000,
+  "fails": 0,
+  "max_err": 5.4208174587362114e-08,
+  "secs": 5.2,
+  "examples": []
+ },
+ "TODO9 reinforce_loss": {
+  "n": 6000,
+  "fails": 0,
+  "max_err": 0.0,
+  "secs": 10.1,
+  "examples": []
+ },
+ "TODO10 episode_weights": {
+  "n": 5000,
+  "fails": 0,
+  "max_err": 9.054307558966213e-08,
+  "secs": 1.4,
+  "examples": []
+ },
+ "TODO11 critic_step": {
+  "n": 5000,
+  "fails": 0,
+  "max_err": 0.0,
+  "secs": 10.8,
+  "examples": []
+ }
+}

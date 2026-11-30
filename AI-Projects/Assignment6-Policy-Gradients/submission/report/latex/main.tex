@@ -1,0 +1,468 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\grad}{\nabla_\theta}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\begin{document}
+
+\title{From Bandits to Balancing Poles: A Controlled Study of REINFORCE, Baselines and Group-Relative Advantages}
+
+\author{\IEEEauthorblockN{Manidip Debnath}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+Oakland University, Rochester, MI, USA\\
+manidipdeb@oakland.edu}}
+
+\maketitle
+
+\begin{abstract}
+Policy-gradient methods improve a parametrised policy by gradient ascent on the expected return. This report studies REINFORCE, the simplest such method, in three settings that share one idea. First, we derive the log-derivative estimator and verify it on a two-armed bandit, where the true gradient is known in closed form and the variance of the one-sample estimator can be computed exactly: it equals $0.060+0.25\,(b-J)^2$ for a baseline $b$ and expected reward $J$. Second, we train a 64-unit neural policy on CartPole and compare three weightings of the score function: the total return, the reward-to-go, and the reward-to-go minus a learned state-value baseline. Over five seeds, the mean episode length after 500 training episodes is $61.8$, $202.3$ and $456.5$ steps, respectively; the baseline shrinks the typical weight magnitude about threefold, almost entirely by removing its mean. Third, we show that the group-relative advantages used to train language models are the same baseline idea, and that the group-mean baseline scales the expected gradient by exactly $(K-1)/K$. A randomized suite of 104{,}503 test cases, an exact enumeration of all trajectories of a small Markov decision process, and 20 injected bugs confirm that the implementation is correct and unbiased, and measure a 5--9\% bias caused by dropping the discount factor from the reward-to-go.
+\end{abstract}
+
+\begin{IEEEkeywords}
+reinforcement learning, policy gradient, REINFORCE, variance reduction, baseline, CartPole, group-relative advantage
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+Value-based methods such as Q-learning learn how good each action is and then act greedily. Policy-gradient methods take a more direct route: the behaviour of the agent is a function $\pi_\theta(a\mid s)$ with adjustable weights $\theta$, and learning means moving $\theta$ along the gradient of the expected return $J(\theta)$ \cite{williams1992,sutton2000,suttonbarto2018}. The difficulty is that $J$ depends on $\theta$ only through random outcomes in a world whose rules the agent does not know, so the gradient cannot be obtained by differentiating a model. The \emph{log-derivative trick} removes this obstacle: it rewrites the gradient as an average over episodes the agent has actually played, so that it can be estimated from experience alone.
+
+The price of this generality is noise. A single sampled episode gives a very rough estimate of the gradient, and the quality of a policy-gradient method is largely decided by how much of that noise can be removed without introducing bias. This report studies that trade-off in a deliberately controlled way. The same estimator is examined in a problem small enough to be solved exactly (a two-armed bandit), in a standard control task (CartPole), and in the structure used to post-train language models.
+
+\textbf{Contributions.} (i) We derive the estimator and the effect of a baseline on its variance in closed form for the bandit, and confirm every number by exact enumeration (Sections~\ref{sec:method} and~\ref{sec:bandit}). (ii) We run a controlled comparison of three weightings of the score function on CartPole with five seeds each, and explain the differences through the statistics of the weights themselves (Section~\ref{sec:cartpole}). (iii) We verify the implementation with 104{,}503 randomized cases, an exact computation of the expected gradient on a small Markov decision process (MDP), and mutation testing (Section~\ref{sec:verify}). (iv) We show that group-relative advantages are a leave-one-out or group-mean baseline, and quantify the bias of the latter (Section~\ref{sec:llm}).
+
+%=====================================================================
+\section{Related Work}
+REINFORCE \cite{williams1992} introduced the likelihood-ratio estimator for connectionist networks, including a reinforcement baseline; the policy gradient theorem \cite{sutton2000} extended it to sequential decision making with function approximation. The variance of such estimators and the optimal baseline were analysed by Greensmith et al.\ \cite{greensmith2004}, and generalised advantage estimation \cite{schulman2016} trades a small bias for lower variance by bootstrapping from a learned critic. Sample-based baselines that need no critic were popularised for structured prediction by Kool et al.\ \cite{kool2019} and are now standard in language-model training \cite{ahmadian2024,shao2024}. Our contribution is not a new algorithm but a small, exactly checkable study that ties these threads together: one estimator and one variance argument are verified on a bandit, measured on CartPole, and carried over to group-relative advantages.
+
+%=====================================================================
+\section{Method}\label{sec:method}
+\subsection{Policy gradient and the log-derivative trick}
+An episode is $\tau=(s_0,a_0,r_1,s_1,a_1,r_2,\dots)$, where $r_{t+1}$ is the reward received after action $a_t$. With discount $\gamma$, the return from step $t$ is $G_t=r_{t+1}+\gamma\,r_{t+2}+\gamma^2 r_{t+3}+\cdots$ and the return of the whole episode is $R(\tau)=G_0$. The objective is
+\begin{align}
+J(\theta)&=\E_{\tau\sim\pi_\theta}\!\big[R(\tau)\big],\label{eq:J}\\
+P(\tau;\theta)&=p(s_0)\prod_{t}\pi_\theta(a_t\!\mid\! s_t)\,P(s_{t+1}\!\mid\! s_t,a_t).\label{eq:P}
+\end{align}
+Since $\grad P=P\,\grad\log P$, the gradient of $J$ is itself an expectation:
+\begin{align}
+\grad J&=\E_{\tau}\!\Big[R(\tau)\,\grad\log P(\tau;\theta)\Big]\nonumber\\
+&=\E_{\tau}\!\Big[R(\tau)\sum_t\grad\log\pi_\theta(a_t\!\mid\! s_t)\Big].\label{eq:pg}
+\end{align}
+In $\log P(\tau;\theta)$ only the policy terms depend on $\theta$, so the start distribution and the transition dynamics drop out: \emph{no model of the world is needed}, only sampled episodes. The vector $\grad\log\pi_\theta(a\mid s)$ is called the \emph{score}; it points in the direction that makes action $a$ more likely in state $s$. For a softmax policy $\pi=\mathrm{softmax}(z)$ with logits $z$, the score with respect to the logits is
+\begin{equation}
+\nabla_z\log\pi(a)=e_a-\pi,
+\label{eq:score}
+\end{equation}
+where $e_a$ is the one-hot vector of the action. For the bandit, where one pull is a whole episode, \eqref{eq:pg} reduces to the one-sample estimate $g=(r-b)(e_a-\pi)$ with a baseline $b$ introduced next.
+
+\subsection{Variance reduction}\label{sec:var}
+\emph{Baselines.} For any function $b(s)$ that does not depend on the action,
+\begin{align}
+\E_{a\sim\pi(\cdot\mid s)}\!\big[b(s)\,\nabla\log\pi(a\!\mid\! s)\big]&=b(s)\sum_a\nabla\pi(a\!\mid\! s)\nonumber\\
+&=b(s)\,\nabla 1=0,\label{eq:baseline}
+\end{align}
+so subtracting $b(s_t)$ from the weight of $a_t$ leaves the expected gradient unchanged \cite{greensmith2004}. It does change the variance. An action-dependent $b$ breaks the argument, because it cannot be pulled out of the sum over actions.
+
+\emph{Reward-to-go.} Split $R(\tau)=\sum_{k<t}\gamma^k r_{k+1}+\gamma^t G_t$. The first part was received before $a_t$ was chosen, so by \eqref{eq:baseline} it contributes zero on average and only adds noise. Dropping it gives the weight $\gamma^t G_t$ and the same expected gradient. As in most implementations, we also drop the factor $\gamma^t$ and use $w_t=G_t$, which is no longer the exact gradient of the discounted objective; Section~\ref{sec:exact} measures the resulting bias.
+
+\emph{Learned baseline.} A natural state-dependent baseline is the value $V(s_t)=\E[G_t\mid s_t]$. The weight $G_t-V(s_t)$ then estimates the advantage $A(s_t,a_t)=Q(s_t,a_t)-V(s_t)$: it is positive when the episode did better than usual from $s_t$ and negative otherwise. Because $V$ is unknown, a second network $V_\phi$ (the \emph{critic}) is trained by regression towards the observed returns.
+
+Fig.~\ref{fig:timeline} illustrates which rewards each weighting credits to a single action. The three variants compared in this report are
+\begin{equation}
+w_t=\begin{cases}R(\tau) & \text{total return,}\\ G_t & \text{reward-to-go,}\\ G_t-V_\phi(s_t) & \text{learned baseline.}\end{cases}
+\label{eq:weights}
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.64cm,y=0.5cm,font=\scriptsize]
+  % reward strip
+  \foreach \i in {1,...,8}{
+    \draw[fill=gray!8,line width=0.4pt] (\i-0.42,0) rectangle (\i+0.42,0.8);
+    \node at (\i,0.4) {$r_{\i}$};
+  }
+  \draw[dashed,red!70!black,line width=0.7pt] (3.5,-5.1) -- (3.5,1.25);
+  \node[red!70!black,anchor=south] at (3.5,1.2) {action $a_3$ chosen};
+  % row 1: total
+  \fill[gray!45] (0.58,-1.5) rectangle (8.42,-0.9);
+  \node[anchor=west] at (0.7,-1.2) {$w_3=R(\tau)$};
+  \node[anchor=east,align=right] at (-0.05,-1.2) {total};
+  % row 2: to-go
+  \fill[gray!18] (0.58,-2.9) rectangle (3.42,-2.3);
+  \node[gray!70!black,anchor=west] at (0.7,-2.6) {ignored};
+  \fill[blue!35] (3.58,-2.9) rectangle (8.42,-2.3);
+  \node[anchor=west] at (3.7,-2.6) {$w_3=G_3$};
+  \node[anchor=east,align=right] at (-0.05,-2.6) {to-go};
+  % row 3: baseline
+  \fill[gray!18] (0.58,-4.3) rectangle (3.42,-3.7);
+  \fill[orange!55] (3.58,-4.3) rectangle (8.42,-3.7);
+  \node[anchor=west,align=left,font=\tiny] at (3.65,-4.0) {$w_3=G_3-V_\phi(s_3)$};
+  \node[anchor=east,align=right] at (-0.05,-4.0) {baseline};
+  \node[anchor=north,text=black!70] at (2.0,-4.4) {before $a_3$};
+  \node[anchor=north,text=black!70] at (6.0,-4.4) {after $a_3$};
+\end{tikzpicture}
+\caption{Credit assignment for one action $a_3$ in an 8-step episode. The total return counts every reward, including those received before the action; the reward-to-go counts only later rewards; the learned baseline additionally centres the weight on the value the critic expected from $s_3$.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{REINFORCE with an autograd surrogate}
+Deep-learning frameworks differentiate a loss, so we write a surrogate loss whose negative gradient is the sampled policy gradient. For $n$ sampled episodes and fixed (non-differentiated) weights $w_t$,
+\begin{equation}
+L(\theta)=-\frac1n\sum_{i=1}^{n}\sum_t w_t\,\log\pi_\theta(a_t\!\mid\! s_t),
+\label{eq:loss}
+\end{equation}
+so that $-\grad L$ is the average of \eqref{eq:pg} over the episodes (with the weights of \eqref{eq:weights}). The critic minimises the mean squared error $\frac1T\sum_t\big(V_\phi(s_t)-G_t\big)^2$. The values used as the baseline are those computed \emph{before} the critic's step and detached from the computation graph. Algorithm~\ref{alg:reinforce} summarises the procedure and Fig.~\ref{fig:pipeline} shows how its components connect.
+
+\begin{algorithm}[t]
+\caption{REINFORCE with reward-to-go and a learned baseline}\label{alg:reinforce}
+\begin{algorithmic}[1]
+\Require policy $\pi_\theta$, critic $V_\phi$, discount $\gamma$, batch size $n$
+\Repeat
+  \For{$i=1,\dots,n$}
+    \State play an episode, sampling $a_t\sim\pi_\theta(\cdot\mid s_t)$
+    \State $G_T\gets 0$;\; $G_t\gets r_{t+1}+\gamma G_{t+1}$ for $t=T{-}1,\dots,0$
+    \State $\hat V_t\gets V_\phi(s_t)$ (detached); take one Adam step on $\frac1T\sum_t(V_\phi(s_t)-G_t)^2$
+    \State $w_t\gets G_t-\hat V_t$
+  \EndFor
+  \State $L\gets-\frac1n\sum_i\sum_t w_t\log\pi_\theta(a_t\mid s_t)$
+  \State $\theta\gets\mathrm{Adam}(\theta,\grad L)$
+\Until{training budget is exhausted}
+\end{algorithmic}
+\end{algorithm}
+
+%=====================================================================
+\begin{figure*}[t]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=11mm,minimum width=33mm,fill=blue!6,line width=0.5pt},
+  net/.style={box,fill=orange!14},
+  los/.style={box,fill=green!12},
+  arr/.style={-{Stealth[length=2.2mm]},line width=0.6pt},
+  dsh/.style={arr,dashed},
+  lab/.style={font=\scriptsize,fill=white,inner sep=1.2pt}]
+  \node[box] (env) at (0,0) {Environment\\(bandit / CartPole)};
+  \node[net] (pol) at (6.2,0) {Policy network $f_\theta$\\$4\to64\,(\tanh)\to2$\\softmax $\Rightarrow\pi_\theta(a\mid s)$};
+  \node[box] (buf) at (12.4,0) {Episode batch\\$n=5$ episodes\\$(s_t,a_t,r_{t+1})$};
+  \node[box] (ret) at (12.4,-3.4) {Returns-to-go\\$G_t=r_{t+1}+\gamma G_{t+1}$};
+  \node[box] (wt)  at (6.2,-3.4) {Weights $w_t$\\$R(\tau)\;|\;G_t\;|\;G_t-V_\phi(s_t)$};
+  \node[los] (loss) at (0,-3.4) {Surrogate loss\\$L=-\frac1n\sum w_t\log\pi_\theta(a_t|s_t)$};
+  \node[net] (crit) at (6.2,-6.4) {Critic $V_\phi$\\$4\to64\,(\tanh)\to1$};
+  \draw[arr] (env.east) -- (pol.west) node[lab,midway] {state $s_t$};
+  \draw[arr] (pol.north) -- ++(0,1.0) -| node[lab,pos=0.25] {action $a_t\sim\pi_\theta(\cdot\mid s_t)$} (env.north);
+  \draw[arr] (pol.east) -- (buf.west) node[lab,midway] {store};
+  \draw[arr] (buf.south) -- (ret.north) node[lab,midway] {rewards};
+  \draw[arr] (ret.west) -- (wt.east);
+  \draw[arr] (wt.west) -- (loss.east);
+  \draw[arr] (loss.north) -- (0,-1.75) -- (6.2,-1.75) -- (pol.south) node[lab,pos=0.35] {Adam step on $\theta$};
+  \draw[dsh] (ret.south) |- (crit.east) node[lab,pos=0.75] {regress $V_\phi(s_t)\to G_t$ (MSE)};
+  \draw[dsh] (crit.north) -- (wt.south) node[lab,midway] {$V_\phi(s_t)$, detached};
+\end{tikzpicture}}
+\caption{Data flow of the training loop used in this study. Solid arrows: experience and policy-gradient flow; dashed arrows: critic training and its use as a baseline. The same pipeline is used with $n{=}5$ episodes per update on CartPole; on the bandit one pull is one episode.}
+\label{fig:pipeline}
+\end{figure*}
+
+%=====================================================================
+\section{Experimental Setup}\label{sec:setup}
+\subsection{Two-armed bandit}
+A machine has two arms; arm A pays reward 1 with probability $p_A=0.4$ and arm B with $p_B=0.6$, and 0 otherwise. The policy has two logits $z=(z_A,z_B)$ initialised at $(0,0)$, so $J=0.5$ at the start. After each pull REINFORCE performs $z\leftarrow z+\alpha(r-b)(e_a-\pi)$ with $\pi$ the policy \emph{before} the update. We train three learners: $(\alpha,b)=(0.5,0)$, $(0.5,0.5)$ and $(10,0)$, each for 200 pulls and 500 independent runs.
+
+\subsection{CartPole}
+A cart on a track carries a hinged pole. At every step the agent pushes left or right and receives $+1$; the episode ends when the pole leans more than $12^\circ$ or the cart leaves $|x|\le2.4$, and is cut off after 500 steps \cite{barto1983,brockman2016}. We use a NumPy re-implementation of the standard CartPole-v1 dynamics. A uniformly random policy survives $21.6$ steps on average over 100 episodes (minimum 10, maximum 72). The state is the four numbers (position, velocity, pole angle, angular velocity).
+
+\subsection{Networks and training}
+Policy and critic are one-hidden-layer perceptrons with 64 tanh units (Fig.~\ref{fig:pipeline}); both use Adam \cite{kingma2015} with step size $0.01$. Each update plays 5 episodes with the current policy. Table~\ref{tab:hyper} lists all settings. Software: Python 3.13, NumPy 2.2.6, PyTorch 2.7.0 (CPU only) \cite{paszke2019}. Every learner is trained with seeds 0--4, so the three weightings see identical networks at initialisation and identical first batches.
+
+\begin{table}[t]
+\caption{Experimental settings}
+\label{tab:hyper}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Setting & Value \\
+\midrule
+Bandit pay rates $(p_A,p_B)$ & $(0.4,\,0.6)$ \\
+Bandit learners $(\alpha,b)$ & $(0.5,0)$, $(0.5,0.5)$, $(10,0)$ \\
+Bandit budget & 200 pulls $\times$ 500 runs \\
+CartPole discount $\gamma$ & 0.99 \\
+Policy / critic network & $4\!\to\!64\,(\tanh)\!\to\!2$ / $\to\!1$ \\
+Optimiser (both networks) & Adam, step size 0.01 \\
+Episodes per update & 5 \\
+Updates per run & 100 (500 episodes) \\
+Seeds per variant & 5 (seeds 0--4) \\
+Episode cut-off & 500 steps (treated as terminal) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Implementation Verification}\label{sec:verify}
+A policy-gradient implementation can be wrong in ways that still ``learn'' (a flipped sign on the baseline, a missing factor $1/n$), so we verified it independently of learning curves.
+
+\subsection{Unit tests and randomized stress tests}
+Eleven unit tests accompany the code (softmax, score, exact gradient, estimator mean and variance, update, training loop, sampling, returns, loss, weights, critic step); all pass. In addition we ran 104{,}503 randomized cases, each compared with an independent reference (autograd in double precision, closed-form formulas, a naive $O(T^2)$ return computation, a separately written vectorised bandit simulator). Table~\ref{tab:stress} summarises the results. One Monte Carlo case was flagged; it was a false alarm of our tolerance, since the code agrees with the closed form to $10^{-18}$ and the discrepancy shrank from $1.6{\times}10^{-4}$ to $2.5{\times}10^{-5}$ when the sample was enlarged from $4{\times}10^5$ to $1.6{\times}10^7$.
+
+\begin{table}[t]
+\caption{Randomized verification (104{,}503 cases)}
+\label{tab:stress}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}rr>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\toprule
+Function(s) & Cases & Max err. & Reference \\
+\midrule
+softmax, score, exact grad., est. mean/var., bandit step & 67{,}100 & $7{\times}10^{-15}$ & autograd, closed form \\
+bandit training (invariants, 3 distributions) & 1{,}003 & $\le 2\sigma$ & independent simulator \\
+action sampling (2000 draws each) & 400 & 5$\sigma$ bound & softmax frequencies \\
+returns-to-go & 20{,}000 & $5{\times}10^{-8}$ & naive sum, recursion \\
+surrogate loss and gradient & 6{,}000 & $<10^{-5}$ & cross-entropy autograd \\
+episode weights & 5{,}000 & $9{\times}10^{-8}$ & formulas \\
+critic step (SGD, Adam) & 5{,}000 & $<10^{-5}$ & deep-copied critic \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact expected gradient on a small MDP}\label{sec:exact}
+To test the full pipeline (returns, weights and loss together) we built a stochastic MDP with horizon 3, early termination, and 58 distinct trajectories, and computed the \emph{exact} expected estimator $\sum_\tau P(\tau)\,(-\grad L_\tau)$ by enumeration for 40 random networks, comparing it with $\grad J$ obtained by autograd through the enumeration. Table~\ref{tab:exact} shows that all three weightings of \eqref{eq:weights} are unbiased at $\gamma=1$ to about $10^{-8}$ (single-precision rounding). At $\gamma=0.9$ the total return and $\gamma^t G_t$ remain exact, whereas the practical choice $w_t=G_t$ is biased by 5--9\% of the gradient norm: this is the price of dropping $\gamma^t$. An action-dependent ``baseline'' (negative control) errs by 100--136\%, as predicted by \eqref{eq:baseline}.
+
+\begin{table}[t]
+\caption{Expected estimator vs.\ exact gradient (max.\ relative error over 40 random networks)}
+\label{tab:exact}
+\centering\small
+\begin{tabular}{@{}clr@{}}
+\toprule
+$\gamma$ & Weights & Rel.\ error \\
+\midrule
+1.0 & total / to-go / baseline & $\le 6{\times}10^{-9}$ \\
+0.9 & total return $R(\tau)$ & $5{\times}10^{-9}$ \\
+0.9 & $\gamma^t G_t$, $\gamma^t(G_t-V)$ & $\le 1.2{\times}10^{-8}$ \\
+0.9 & $G_t$, $G_t-V$ (as used) & $5$--$9\%$ \\
+0.9 & action-dependent baseline & 100--136\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mutation testing}
+To check that the suite can actually detect errors, we injected 20 deliberate bugs, among them a softmax without max-subtraction, a flipped score sign, an in-place update, forward-recursion returns, $G_T$ instead of $G_0$, $G+V$ instead of $G-V$, a missing minus sign or a division by $T$ instead of $n$ in the loss, a non-detached critic output, argmax instead of sampling, and a uniform or greedy arm choice. All 20 were caught.
+
+%=====================================================================
+\section{Results on the Bandit}\label{sec:bandit}
+\subsection{Variance of the one-pull estimate}
+At $z=(0,0)$ every outcome (arm, reward) can be enumerated, so the mean and variance of $g_B=(r-b)\,(e_a-\pi)_B$ are computed exactly (Table~\ref{tab:outcomes}). The mean is $0.05=\partial J/\partial z_B$ for every $b$, as \eqref{eq:baseline} requires. The variance is a parabola in $b$: since $\pi=(\tfrac12,\tfrac12)$, $(e_a-\pi)_B=\pm\tfrac12$ and $\E[(r-b)^2]=J-2bJ+b^2$, giving
+\begin{equation}
+\Var[g_B]=0.060+0.25\,(b-J)^2,\qquad J=0.5 .
+\label{eq:vparab}
+\end{equation}
+This agrees with the general optimal constant baseline: for $g=(R-b)\,\nabla\log\pi$ the mean does not depend on $b$, and $\E\|g\|^2=\E[R^2\|\nabla\log\pi\|^2]-2b\,\E[R\|\nabla\log\pi\|^2]+b^2\E\|\nabla\log\pi\|^2$ is minimised at $b^\ast=\E[R\|\nabla\log\pi\|^2]/\E[\|\nabla\log\pi\|^2]$ \cite{greensmith2004}; here $\|e_a-\pi\|^2=\tfrac12$ for every outcome, so $b^\ast=\E[R]=J$. The minimum, $0.060$, is reached at $b=J$ and is half the variance of the plain estimator ($b=0$: $0.1225$); $b=1$ is the mirror image of $b=0$ and is no better (Fig.~\ref{fig:variance}). Without a baseline, the two reward-0 outcomes yield $g=0$: half of all pulls teach nothing. With $b=J$ every pull carries a signal whose sign says whether the arm did better or worse than average.
+
+\begin{table}[t]
+\caption{Exact one-pull estimate $g_B$ at $z=(0,0)$}
+\label{tab:outcomes}
+\centering\small
+\begin{tabular}{@{}lcrr@{}}
+\toprule
+Outcome (arm, reward) & Prob. & $g_B$ $(b{=}0)$ & $g_B$ $(b{=}0.5)$ \\
+\midrule
+(A, 1) & 0.20 & $-0.50$ & $-0.25$ \\
+(A, 0) & 0.30 & $0$ & $+0.25$ \\
+(B, 1) & 0.30 & $+0.50$ & $+0.25$ \\
+(B, 0) & 0.20 & $0$ & $-0.25$ \\
+\midrule
+Mean $\E[g_B]$ & & 0.0500 & 0.0500 \\
+Variance & & 0.1225 & 0.0600 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig_variance.pdf}
+\caption{Variance of the one-pull gradient estimate $g_B$ at $z=(0,0)$ as a function of the baseline $b$ (curve: \eqref{eq:vparab}; dots: values computed by the code). The minimum is at $b=J=0.5$.}
+\label{fig:variance}
+\end{figure}
+
+\subsection{Learning curves and the effect of the step size}
+Fig.~\ref{fig:bandit} and Table~\ref{tab:learners} show the three learners. With the same step $\alpha=0.5$, the baseline learner is faster (mean $\pi(B)=0.902$ vs.\ $0.824$ after 100 pulls) and far more reliable: only 1.0\% of its runs end up preferring the worse arm, against 8.4\% without a baseline. Both have the same expected step, so the advantage comes entirely from the halved variance.
+
+The learner with $\alpha=10$ fails in a revealing way. On the first pull that pays, each logit moves by $\pm5$ and the logit gap becomes $\pm10$, so $\pi$ jumps to $0.99995$ on the arm that paid. That arm is the worse one with probability $0.2/(0.2+0.3)=0.4$; 100{,}000 simulated runs give $0.4002$ (the table, from 500 runs, shows $43.4\%$). The policy is then nearly deterministic: the score $e_A-\pi\approx(5{\times}10^{-5},-5{\times}10^{-5})$ is almost zero, so a paying pull of A changes nothing, and arm B is pulled with probability $\approx5{\times}10^{-5}$ per pull. Only $0.5\%$ of the runs that are on A after 20 pulls ever recover. A policy-gradient agent learns only from the actions it samples; a step so large that one unlucky sample removes exploration is therefore permanent.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/fig_bandit.pdf}
+\caption{Bandit learners (500 runs of 200 pulls each). (a) Mean $\pi(B)$; the baseline learner ($b{=}0.5$) improves faster than the plain one. (b) Distribution of the final $\pi(B)$ (log scale): with $\alpha{=}10$ the policy collapses onto the wrong arm in $43.4\%$ of runs.}
+\label{fig:bandit}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Bandit learners (500 runs, 200 pulls)}
+\label{tab:learners}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+& & \multicolumn{3}{c}{mean $\pi(B)$ after} & prefer A \\
+\cmidrule(lr){3-5}
+$\alpha$ & $b$ & 10 & 100 & 200 pulls & at end \\
+\midrule
+0.5 & 0 & 0.582 & 0.824 & 0.896 & 8.4\% \\
+0.5 & 0.5 & 0.607 & 0.902 & 0.956 & 1.0\% \\
+10 & 0 & 0.564 & 0.564 & 0.566 & 43.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Results on CartPole}\label{sec:cartpole}
+\subsection{Learning performance}
+Table~\ref{tab:cartpole} gives the final performance, measured as the mean episode length over the last 50 training episodes (the last 10 updates), and Fig.~\ref{fig:cartpole} the 15 training curves. In both runs of the table the ordering is the same for the mean and for the worst seed: learned baseline $>$ reward-to-go $>$ total return. With the total return no seed exceeds 107 steps. In the submitted run the reward-to-go is erratic: one seed reaches 443 steps while another stays at 39. With the learned baseline every seed finishes at 370 steps or more and one seed reaches the 500-step limit (Fig.~\ref{fig:seeds}).
+
+\begin{table}[t]
+\caption{CartPole: mean episode length over the last 50 training episodes (5 seeds)}
+\label{tab:cartpole}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Submitted run} & \multicolumn{3}{c}{Re-run$^\ast$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Weights $w_t$ & mean & worst & best & mean & worst & best \\
+\midrule
+$R(\tau)$ & 61.8 & 25.7 & 106.5 & 61.8 & 25.7 & 106.5 \\
+$G_t$ & 202.3 & 38.7 & 442.8 & 198.7 & 38.7 & 500.0 \\
+$G_t-V_\phi(s_t)$ & 456.5 & 370.4 & 500.0 & 484.0 & 459.5 & 500.0 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize $^\ast$Same code, seeds and library versions (PyTorch 2.7.0, NumPy 2.2.6) on different hardware and build; the training curves in Fig.~\ref{fig:cartpole} are from this run (see Section~\ref{sec:disc}).
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_cartpole.pdf}
+\caption{Training curves on CartPole (the re-run of Table~\ref{tab:cartpole}): mean episode length per update (5 episodes). Thin lines: the 5 seeds of each weighting; thick lines: their mean.}
+\label{fig:cartpole}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig_seeds.pdf}
+\caption{Final performance of each seed (dots) and mean over seeds (horizontal bars) in the submitted run. The baseline removes both the low average and the seed-to-seed lottery.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Why the weights matter}
+Every step of an update adds $w_t$ times a score to the gradient estimate, so the larger the weights are on average, the noisier the estimate. Table~\ref{tab:wstats} and Fig.~\ref{fig:weights} report the mean, standard deviation and root mean square (rms) of $w_t$ over the last 10 updates of each run. With the reward-to-go the weights are large and positive: for the run that reaches 443 steps the mean is $79.5$, the standard deviation $25.1$ and the rms $83.4$. Positive weights mean that \emph{every} sampled action is made more likely, including those taken just before the pole fell; only the differences in size carry information. With the learned baseline at a similar length (436 steps) the mean is $5.9$ and the rms $26.9$; at 500 steps the mean is $-0.15$ and the rms $24.2$. The rms thus shrinks about threefold ($83.4/26.9\approx3.1$, $83.4/24.2\approx3.4$), and the standard deviation hardly changes ($25.1$ vs.\ $25.6$ and $24.2$): the gain comes almost entirely from removing the mean. This is what a least-squares critic should do, since $V_\phi(s_t)\approx\E[G_t\mid s_t]$ makes the residual $G_t-V_\phi(s_t)$ approximately zero-mean. The baseline weights are negative for actions after which the episode did worse than the critic expected, so those actions are pushed down, a direct signal that the reward-to-go cannot provide.
+
+\begin{table}[t]
+\caption{Weight statistics per run (submitted run, last 10 updates)}
+\label{tab:wstats}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcrrrr@{}}
+\toprule
+Weights & seed & mean $w_t$ & std $w_t$ & rms $w_t$ & length \\
+\midrule
+$G_t$ & 0 & 17.86 & 9.73 & 20.33 & 38.7 \\
+$G_t$ & 1 & 79.47 & 25.14 & 83.36 & 442.8 \\
+$G_t$ & 2 & 71.04 & 25.58 & 75.50 & 330.7 \\
+$G_t$ & 3 & 47.09 & 21.82 & 51.90 & 140.8 \\
+$G_t$ & 4 & 27.37 & 16.20 & 31.81 & 58.6 \\
+$G_t{-}V_\phi$ & 0 & $-0.15$ & 24.20 & 24.21 & 500.0 \\
+$G_t{-}V_\phi$ & 1 & 2.23 & 14.05 & 15.18 & 370.4 \\
+$G_t{-}V_\phi$ & 2 & 5.89 & 25.58 & 26.85 & 436.0 \\
+$G_t{-}V_\phi$ & 3 & 3.51 & 24.70 & 25.41 & 496.2 \\
+$G_t{-}V_\phi$ & 4 & 0.10 & 14.49 & 14.86 & 479.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/fig_weights.pdf}
+\caption{Statistics of the weights $w_t$ over the last 10 updates of each run (submitted run), against the mean episode length of those updates. (a) Root mean square (filled) and standard deviation (hollow). (b) Mean. The baseline keeps the weights centred near zero, whereas the reward-to-go weights grow with the episode length.}
+\label{fig:weights}
+\end{figure*}
+
+%=====================================================================
+\section{Extension to Language-Model Training}\label{sec:llm}
+A language model is a policy: the state is the prompt $x$ plus the tokens written so far, the action is the next token, an episode is a complete answer $y$, and a verifier returns one reward $r$ for the whole answer. Since $\log\pi_\theta(y\mid x)=\sum_t\log\pi_\theta(y_t\mid x,y_{<t})$, REINFORCE multiplies the score of every token of an answer by the same weight, namely the reward minus a baseline. A critic that judges half-written answers is hard to learn, so a common choice draws $K$ answers to the same prompt and uses the samples themselves \cite{kool2019,ahmadian2024,shao2024}:
+\begin{align}
+\hat A_i&=r_i-\bar r,\quad \bar r=\tfrac1K\textstyle\sum_{j}r_j &&\text{(group mean)},\label{eq:gm}\\
+\hat A_i^{\mathrm{LOO}}&=r_i-\tfrac1{K-1}\textstyle\sum_{j\ne i}r_j=\tfrac{K}{K-1}\hat A_i &&\text{(leave-one-out)}.\label{eq:loo}
+\end{align}
+The leave-one-out baseline does not depend on answer $i$, so \eqref{eq:baseline} applies and the gradient is unbiased. The group mean contains $r_i$ itself and is correlated with the score $S_i=\grad\log\pi_\theta(y_i\mid x)$. Since the answers are independent, $\E[S_i]=0$ and $\E[r_iS_i]=\grad J$,
+\begin{align}
+\E\big[(r_i-\bar r)\,S_i\big]&=\big(1-\tfrac1K\big)\E[r_iS_i]-\tfrac1K\sum_{j\ne i}\E[r_j]\,\E[S_i]\nonumber\\
+&=\tfrac{K-1}{K}\,\grad J,\label{eq:bias}
+\end{align}
+the right direction scaled by a constant that a learning rate absorbs. We confirmed both statements by exact enumeration of all $4^4$ groups of size $K=4$ on the bandit, obtaining ratios $1.00$ (leave-one-out) and $0.75$ (group mean) to the exact gradient. The group-mean baseline estimates the expected reward of the policy on the prompt, i.e.\ the baseline $b=J$ that minimised the variance in \eqref{eq:vparab}. (Group-relative policy optimisation additionally divides by the group standard deviation \cite{shao2024}; we do not analyse that step.)
+
+Fig.~\ref{fig:llm} shows a worked example: sorting the digits of \texttt{3142} with $K=4$ samples. The weights are $(+0.5,-0.5,-0.5,+0.5)$. All four tokens of \texttt{1232} receive $-0.5$ although its first three are correct, yet learning still works, because the update sums the weights of all answers making the same choice in the same context. In the context \texttt{1} the token \texttt{2} receives $+0.5-0.5+0.5=+0.5$ and \texttt{3} receives $-0.5$; the first token, shared by all four answers, receives total weight $\sum_i\hat A_i=0$ and is not changed at all; and in context \texttt{123} the correct \texttt{4} gains $+1.0$ while the wrong \texttt{2} loses $0.5$. The signal therefore concentrates where answers differ.
+
+A practical consequence concerns easy and hard prompts. If each answer is correct with probability $q$, a group has identical rewards with probability $q^K+(1-q)^K$, and then every $\hat A_i=0$ and the update vanishes. For $q=0.9$ and $K=4$ this happens for $0.656$ of the groups, so about two thirds of the generation cost buys no gradient.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  cell/.style={draw,minimum height=5.2mm,align=center,inner sep=1pt,line width=0.4pt},
+  head/.style={font=\scriptsize\bfseries}]
+  \node[draw,rounded corners=2pt,fill=blue!6,minimum height=6mm,minimum width=32mm] (p) at (0,0.1) {prompt \texttt{3142} (sort the digits)};
+  \node[head] at (-2.55,-0.8) {answer};
+  \node[head] at (-1.35,-0.8) {$r_i$};
+  \node[head] at (-0.15,-0.8) {$\hat A_i$ (mean)};
+  \node[head] at (1.55,-0.8) {$\hat A_i^{\mathrm{LOO}}$};
+  \node[head] at (2.85,-0.8) {effect};
+  \foreach \y/\a/\r/\g/\l/\c/\u in {-1.45/1234/1/{+0.50}/{+0.67}/green!55!black/{$\uparrow$},
+                                  -2.1/1334/0/{-0.50}/{-0.67}/red!70!black/{$\downarrow$},
+                                  -2.75/1232/0/{-0.50}/{-0.67}/red!70!black/{$\downarrow$},
+                                  -3.4/1234/1/{+0.50}/{+0.67}/green!55!black/{$\uparrow$}}{
+    \node[cell,minimum width=13mm,fill=gray!8] at (-2.55,\y) {\texttt{\a}};
+    \node[cell,minimum width=8mm] at (-1.35,\y) {\r};
+    \node[cell,minimum width=15mm,text=\c] at (-0.15,\y) {\g};
+    \node[cell,minimum width=13mm,text=\c] at (1.55,\y) {\l};
+    \node[text=\c,font=\small] at (2.85,\y) {\u};
+  }
+  \draw[-{Stealth[length=1.8mm]},line width=0.5pt] (p.south) -- (0,-0.62);
+  \node[align=center,font=\tiny,text=black!70] at (0,-4.0) {group mean $\bar r=0.5$;\; LOO $=\frac{K}{K-1}\times$ mean with $K=4$};
+\end{tikzpicture}
+\caption{Group-relative advantages for $K=4$ sampled answers to one prompt. Correct answers are made more likely, wrong ones less likely; no critic is needed.}
+\label{fig:llm}
+\end{figure}
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:disc}
+\emph{What the experiments show.} The estimator is unbiased and its noise is controlled by the weights: on the bandit this is exact (a parabola with minimum at $b=J$); on CartPole it is visible as a threefold smaller weight magnitude and a large gain in reliability. The three problems share one lesson: a good weight is positive when an action was better than usual and negative otherwise, and the average reward of the policy is the baseline to aim for. The step size is the second lever: a step that makes the policy deterministic after one lucky sample ($\alpha=10$) removes the exploration the estimator needs and cannot be undone.
+
+\emph{Reproducibility across machines.} Re-running the same code with the same seeds and library versions on different hardware and a different build reproduced the bandit results and all five total-return runs exactly, but not the reward-to-go and baseline runs: tiny floating-point differences are amplified by sampling and by training, so per-seed outcomes differ (Table~\ref{tab:cartpole}). The ordering of the variants and the mean-removal explanation held in both runs. Single-seed statements on this task should therefore be avoided.
+
+\emph{Limitations.} (i) Five seeds per variant and 100 updates give a clear but not tightly quantified effect; we report worst and best seeds rather than confidence intervals. (ii) Episodes cut off at 500 steps are treated as terminal, a common simplification that slightly biases the returns of the best runs. (iii) Dropping $\gamma^t$ costs a measurable bias (Section~\ref{sec:exact}), small compared with the variance it avoids here. (iv) The critic is trained with one step per episode and is therefore not converged; a better critic or generalised advantage estimation \cite{schulman2016} could reduce the residual noise. (v) We use plain REINFORCE: no entropy bonus, no trust-region or clipping. (vi) The language-model section is analytical and exact on the bandit; we did not train a language model.
+
+%=====================================================================
+\section{Conclusion}
+We built REINFORCE from the log-derivative trick, verified it exactly where the truth is known, and measured what a baseline does. On the bandit, the variance of the one-sample estimate is $0.060+0.25(b-J)^2$, so the best constant baseline is the policy's own expected reward. On CartPole, replacing the total return by the reward-to-go and then by a learned value baseline raises the mean final episode length from $61.8$ to $202.3$ to $456.5$ steps, with a threefold smaller weight magnitude. A 104{,}503-case randomized suite, an exact enumeration on a small MDP and mutation testing support the correctness of the implementation. The same baseline idea, estimated from a group of samples, underlies current language-model post-training, with a bias factor of exactly $(K-1)/K$ for the group mean. Natural next steps are generalised advantage estimation, a clipped surrogate objective, and a study of the effect of the group size $K$ on real reward verifiers.
+
+%=====================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

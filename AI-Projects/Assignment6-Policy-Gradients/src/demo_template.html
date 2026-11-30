@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy gradient playground</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:700px;margin:0 auto;padding:16px;background:#fff;color:#111}
+h1{font-size:22px;border-bottom:4px solid #a8894e;padding-bottom:8px}
+h2{font-size:17px;margin-top:30px}
+label{display:block;margin:8px 0;font-size:14px}
+input[type=range]{width:260px;vertical-align:middle}
+canvas{width:100%;border:1px solid #ddd;border-radius:6px}
+button,select{font-size:14px;border-radius:6px;padding:7px 12px;margin-right:8px}
+button{background:#111;color:#fff;border:0;cursor:pointer}
+.out{font-size:15px;margin:8px 0}
+.note{font-size:12px;color:#555}
+</style></head><body>
+<h1>Policy gradient playground</h1>
+<p class="note">A JavaScript copy of the assignment's world and update rules. The CartPole networks were trained by the submitted Python (seed 0) and copied here; they are one seed each, not typical results.</p>
+
+<h2>1. Balance the pole</h2>
+<select id="which"><option value="baseline">learned baseline</option><option value="to-go">reward-to-go</option><option value="total">total return</option></select>
+<button id="start">Start</button><button id="push">Nudge the pole</button>
+<canvas id="cart" width="700" height="220"></canvas>
+<div class="out" id="cartout">Press start.</div>
+
+<h2>2. REINFORCE on the two-armed bandit</h2>
+<label>step size &alpha; <input type="range" id="alpha" min="0.1" max="10" step="0.1" value="0.5"> <span id="alphav"></span></label>
+<label>baseline b <input type="range" id="base" min="0" max="1" step="0.05" value="0"> <span id="basev"></span></label>
+<button id="train">Run 500 learners, 200 pulls each</button>
+<canvas id="bandit" width="700" height="220"></canvas>
+<div class="out" id="banditout">Arm A pays 40% of the time, arm B 60%.</div>
+
+<h2>3. Which baseline gives the least noise?</h2>
+<label>current policy &pi;(B) <input type="range" id="pib" min="0.5" max="0.99" step="0.01" value="0.5"> <span id="pibv"></span></label>
+<canvas id="var" width="700" height="220"></canvas>
+<div class="out" id="varout"></div>
+
+<script>
+const POLICIES=/*POLICIES*/null;
+const $=id=>document.getElementById(id);
+// ---- CartPole, the notebook's physics
+function stepCart(s,a){const [x,v,th,w]=s, f=a?10:-10, total=1.1, pml=0.05, c=Math.cos(th), sn=Math.sin(th);
+  const temp=(f+pml*w*w*sn)/total, tha=(9.8*sn-c*temp)/(0.5*(4/3-0.1*c*c/total)), xa=temp-pml*tha*c/total;
+  return [x+0.02*v, v+0.02*xa, th+0.02*w, w+0.02*tha];}
+function logits(name,s){const p=POLICIES[name];
+  const h=p["0.weight"].map((row,i)=>Math.tanh(row.reduce((t,v,j)=>t+v*s[j],p["0.bias"][i])));
+  return p["2.weight"].map((row,i)=>row.reduce((t,v,j)=>t+v*h[j],p["2.bias"][i]));}
+const act=(name,s)=>{const z=logits(name,s); return z[1]>z[0]?1:0;};
+const failed=s=>Math.abs(s[0])>2.4||Math.abs(s[2])>12*2*Math.PI/360;
+let state=[0,0,0.02,0], steps=0, timer=null;
+function drawCart(){const c=$("cart").getContext("2d"); c.clearRect(0,0,700,220);
+  const X=350+state[0]*130; c.fillStyle="#ccc"; c.fillRect(38,180,624,3);
+  c.fillStyle="#111"; c.fillRect(X-35,160,70,22);
+  c.strokeStyle=failed(state)?"#b8452f":"#a8894e"; c.lineWidth=9; c.lineCap="round";
+  c.beginPath(); c.moveTo(X,162); c.lineTo(X+130*Math.sin(state[2]),162-130*Math.cos(state[2])); c.stroke();}
+$("start").onclick=()=>{clearInterval(timer); state=[0,0,0,0].map(()=>Math.random()*0.1-0.05); steps=0;
+  timer=setInterval(()=>{state=stepCart(state,act($("which").value,state)); steps++; drawCart();
+    $("cartout").textContent=`step ${steps}`;
+    if(failed(state)||steps>=500){clearInterval(timer); $("cartout").textContent=(failed(state)?"Fell or left the track":"Kept it up")+` after ${steps} steps.`;}},20);};
+$("push").onclick=()=>{state[3]+=(Math.random()<0.5?-1:1)*0.6;};
+// ---- bandit
+const P=[0.4,0.6];
+function bandit(alpha,b,runs,pulls){const gap=new Float64Array(runs), mean=[0.5];
+  for(let t=0;t<pulls;t++){let sum=0;
+    for(let i=0;i<runs;i++){const p=1/(1+Math.exp(-gap[i])), arm=Math.random()<p?1:0, r=Math.random()<P[arm]?1:0;
+      gap[i]+=2*alpha*(r-b)*(arm-p); sum+=1/(1+Math.exp(-gap[i]));}
+    mean.push(sum/runs);}
+  let wrong=0; for(const g of gap) if(g<0) wrong++;
+  return {mean, wrong:wrong/runs};}
+function axes(ctx,label){ctx.clearRect(0,0,700,220); ctx.strokeStyle="#999"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(45,10); ctx.lineTo(45,190); ctx.lineTo(690,190); ctx.stroke();
+  ctx.fillStyle="#555"; ctx.font="12px Arial"; ctx.fillText(label,300,212);}
+function line(ctx,pts,colour){ctx.strokeStyle=colour; ctx.lineWidth=2.5; ctx.beginPath();
+  pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();}
+$("train").onclick=()=>{const r=bandit(+$("alpha").value,+$("base").value,500,200), ctx=$("bandit").getContext("2d");
+  axes(ctx,"pulls (0 to 200)"); ctx.fillText("1.0",20,15); ctx.fillText("0.0",20,192);
+  line(ctx,r.mean.map((v,i)=>[45+i*645/200,190-v*180]),"#a8894e");
+  $("banditout").textContent=`Mean final probability of B: ${r.mean[200].toFixed(3)}. Runs preferring the worse arm: ${(100*r.wrong).toFixed(1)}%.`;};
+// ---- variance of the one-pull estimate (component of arm B)
+function variance(pib,b){const pi=[1-pib,pib]; let m=0, m2=0;
+  for(let a=0;a<2;a++) for(const [r,pr] of [[1,P[a]],[0,1-P[a]]]){const g=(r-b)*((a===1?1:0)-pib), p=pi[a]*pr; m+=p*g; m2+=p*g*g;}
+  return m2-m*m;}
+function drawVar(){const p=+$("pib").value, J=(1-p)*P[0]+p*P[1], best=p*P[0]+(1-p)*P[1], ctx=$("var").getContext("2d");
+  $("pibv").textContent=p.toFixed(2);
+  const pts=[...Array(101).keys()].map(i=>variance(p,i/100)), top=Math.max(...pts)*1.15;
+  axes(ctx,"constant baseline b (0 to 1)"); line(ctx,pts.map((v,i)=>[45+i*6.45,190-v/top*180]),"#111");
+  line(ctx,[[45+J*645,10],[45+J*645,190]],"#b8452f"); line(ctx,[[45+best*645,10],[45+best*645,190]],"#3d8a5f");
+  $("varout").textContent=`Expected reward J = ${J.toFixed(3)} (red). Least noise at b = ${best.toFixed(3)} (green).`;}
+$("pib").oninput=drawVar;
+$("alpha").oninput=()=>$("alphav").textContent=(+$("alpha").value).toFixed(1);
+$("base").oninput=()=>$("basev").textContent=(+$("base").value).toFixed(2);
+$("alpha").oninput(); $("base").oninput(); drawVar(); drawCart();
+</script>
+</body></html>
