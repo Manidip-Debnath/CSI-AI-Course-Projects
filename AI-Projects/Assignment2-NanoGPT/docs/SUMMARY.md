@@ -21,10 +21,18 @@ Manidip Debnath, Oakland University. AI course, Assignment 2. Student coursework
 | RoPE is better at 35% of the budget | Welch p = 0.032 | Matches |
 | RoPE is worse at the full budget | Welch p = 0.016 | Matches |
 
+## Held-out test
+After the submission, both settings were retrained on a lab GPU and scored on 6,084 stories not used for training or for choosing settings. On equal windows the final model showed no advantage.
+
+| Held-out loss, 3 seeds | Baseline | Final | Final minus baseline, by seed |
+| --- | --- | --- | --- |
+| Both on 128-character windows | 0.7620 +/- 0.0017 | 0.7637 +/- 0.0033 | -0.0008, +0.0029, +0.0032 |
+| Each on its own window | 0.7620 +/- 0.0017 | 0.7111 +/- 0.0041 | -0.0540, -0.0500, -0.0484 |
+
 ## Limitations
-- The extension did not retrain anything: no saved weights, no data in this folder. Losses are read from the notebook outputs.
+- The checks of the submission read its logged outputs. Retraining was done only for the later held-out test.
 - The final setting was chosen by the same validation slice that produces the final score, so that score is a little optimistic.
 - The score cuts text into windows of the model's own length, which favours longer contexts.
-- The window-length analysis and the model-size study use one seed each.
+- The model-size study uses one seed. The window effect was rechecked later with three seeds.
 - Three seeds per group is very few for a significance test, and several tests were run without correction.
 - TinyStories is simple synthetic English; nothing here says how the choices would do on other text.

@@ -16,6 +16,22 @@ A small GPT-style language model built from scratch in PyTorch and pre-trained o
 
 **Jump to:** [Demo](docs/demo.html) | [Summary](docs/SUMMARY.md) | [Slides](docs/A2_slides.pdf) | [Report](docs/A2_extension_report.pdf) | [Notebook](notebooks/A2_extensions.ipynb) | [Submitted notebook](submission/notebook/nanogpt_pretraining_final_Manidip_Debnath_v5.ipynb) | [Submitted report](submission/report/IEEE_Report_Manidip_Debnath.pdf)
 
+## Held-out test
+After the submission, both settings were retrained on a lab GPU and scored on 6,084 stories not used for training or for choosing settings. On equal windows the final model showed no advantage.
+
+| Held-out loss, 3 seeds | Baseline | Final | Final minus baseline, by seed |
+| --- | --- | --- | --- |
+| Both on 128-character windows | 0.7620 +/- 0.0017 | 0.7637 +/- 0.0033 | -0.0008, +0.0029, +0.0032 |
+| Each on its own window | 0.7620 +/- 0.0017 | 0.7111 +/- 0.0041 | -0.0540, -0.0500, -0.0484 |
+
+![Held-out scores](figures/09_heldout.png)
+
+![Samples during training](figures/anim/learning_replay.gif)
+
+*Samples saved while the final setting trained (seed 1337).*
+
+**Try the trained model:** download [`docs/playground.html`](docs/playground.html) and open it in a browser to write stories and view attention. [How the test was run](docs/RETRAIN.md)
+
 ## Submitted and added later
 | | What |
 |---|---|
@@ -83,10 +99,10 @@ With equal 128-character windows the final model is not better than the baseline
 ![Model size](figures/anim/07_model_size.gif)
 
 ## Limitations
-- The extension did not retrain anything: no saved weights, no data in this folder. Losses are read from the notebook outputs.
+- The checks of the submission read its logged outputs. Retraining was done only for the later held-out test.
 - The final setting was chosen by the same validation slice that produces the final score, so that score is a little optimistic.
 - The score cuts text into windows of the model's own length, which favours longer contexts.
-- The window-length analysis and the model-size study use one seed each.
+- The model-size study uses one seed. The window effect was rechecked later with three seeds.
 - Three seeds per group is very few for a significance test, and several tests were run without correction.
 - TinyStories is simple synthetic English; nothing here says how the choices would do on other text.
 
@@ -108,7 +124,7 @@ Retraining needs the submitted notebook, a GPU and the TinyStories download it p
 |---|---|
 | `submission/` | Original assignment files |
 | `src/` | Log reader, checks and generators |
-| `results/` | Numbers read from the logs and check results |
+| `results/` | Numbers read from the logs, check results and held-out test |
 | `figures/`, `assets/` | Charts, animations and banner |
 | `notebooks/` | Executed extension notebook |
 | `docs/` | Demo, summary, report, slides, scope and project map |

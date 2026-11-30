@@ -16,6 +16,8 @@ A PyTorch network separates two classes that a straight line cannot. The submiss
 
 **Jump to:** [Demo](docs/demo.html) | [Summary](docs/SUMMARY.md) | [Slides](docs/A1_slides.pdf) | [Report](docs/A1_extension_report.pdf) | [Notebook](notebooks/A1_extensions.ipynb)
 
+**Follow-up experiments:** [does ensemble disagreement help, and can the boundary be closed?](docs/FOLLOWUPS.md)
+
 ## Submitted and added later
 | | What |
 |---|---|
