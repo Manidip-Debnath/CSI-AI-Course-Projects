@@ -12,6 +12,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | [Assignment 2: build and pre-train a GPT](AI-Projects/Assignment2-NanoGPT/) | A small GPT written from scratch and trained on TinyStories, with claim checks and a run explorer |
 | [Assignment 3: search and game-tree search](AI-Projects/Assignment3-Search-and-Games/) | A* route finding, minimax, alpha-beta and Monte Carlo tree search, with claim checks and a playground |
 | [Assignment 4: deciding under uncertainty](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | Expected utility, Bayes' rule, value of information, cost-based thresholds and risk, with claim checks and a playground |
+| [Assignment 5: MDPs and reinforcement learning](AI-Projects/Assignment5-MDP-Reinforcement-Learning/) | Value iteration, TD(0) and Q-learning on a slippery ledge, with claim checks, a shared-seed finding and a playground |
 
 ## Assignment 2: a GPT from scratch
 
@@ -37,6 +38,14 @@ The submitted numbers reproduce. The fraud saving of 30,380 dollars is right for
 
 [Project page](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | [One-page summary](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/SUMMARY.md)
 
+## Assignment 5: MDPs and reinforcement learning
+
+![TD estimate with shared and separate seeds](AI-Projects/Assignment5-MDP-Reinforcement-Learning/figures/anim/td_bias.gif)
+
+The submitted functions are correct and the numbers reproduce. In the TD(0) cells the environment and the agent share a seed, so only one of the four moves ever slips and TD learns the value of a different world.
+
+[Project page](AI-Projects/Assignment5-MDP-Reinforcement-Learning/) | [One-page summary](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/SUMMARY.md)
+
 ## Scoreboard: what testing showed
 
 | Project | Claim or question | Result | Verdict |
@@ -59,8 +68,11 @@ The submitted numbers reproduce. The fraud saving of 30,380 dollars is right for
 | 4 | A cost-based threshold saves 30,380 dollars over 0.5 | Middle of 1,000 samples: 36,330 | Low as an estimate |
 | 4 | Information is never worth less than zero | Trusting a useless forecast loses 83 dollars a day | Needs a correct model |
 | 4 | A risk-averse agent buys the car insurance | With ln utility, only up to about 12,700 dollars of savings | Depends on assumptions |
+| 5 | TD(0) evaluates the random policy in the specified world | With equal seeds only one move slips: value -0.628 instead of -0.595 | Seeding problem |
+| 5 | Q-learning and SARSA show no reliable difference (6 seeds) | 200 seeds: Q-learning ahead by 0.004 in training return | Small difference |
+| 5 | Q-learning finds a policy worth 0.5416 or more | 98.5% of 200 runs | Usually |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [slippery ledge playground (download, then open)](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 
