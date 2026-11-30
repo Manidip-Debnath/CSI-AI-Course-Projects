@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assignment 2: run explorer</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:24px auto;padding:0 14px;color:#111;background:#fff}
+h2{border-bottom:2px solid #a8894e;padding-bottom:4px;margin-top:34px}
+canvas{width:100%;height:auto;border:1px solid #ddd;border-radius:8px}
+button{padding:6px 12px;margin:2px;border:1px solid #a8894e;background:#fff;border-radius:6px;cursor:pointer}
+button.on{background:#111;color:#fff}.note{color:#666;font-size:13px}input[type=range]{width:260px}
+td,th{padding:3px 12px;border-bottom:1px solid #eee;text-align:right}
+</style>
+<h1>Build and Pre-train Your Own GPT: run explorer</h1>
+<p class="note">Everything here comes from the logged outputs of the submitted notebook. No model runs in this page: the weights were not saved.</p>
+<h2>1. Replay the training runs</h2><p class="note">Checkpoint estimates on random validation batches, so end values differ a little from the final fixed-slice score (0.7016 for T256 bs8).</p><div id="runs"></div>
+<p><button id="play">Replay</button></p><canvas id="c" width="880" height="400"></canvas>
+<h2>2. Temperature: why samples change</h2>
+<p class="note">Illustration with five made-up scores (not model output). p = exp(z / T) / sum.</p>
+<p>Temperature <input type="range" id="t" min="0.2" max="2" step="0.05" value="0.8"> <b id="tv"></b></p><canvas id="d" width="880" height="220"></canvas>
+<h2>3. Parameters and compute</h2>
+<p>Width <select id="w"><option>96</option><option selected>128</option><option>192</option></select>
+ Layers <select id="l"><option selected>4</option><option>6</option></select>
+ Context <select id="b"><option>128</option><option selected>256</option><option>384</option><option>512</option></select>
+ Batch <select id="s"><option selected>8</option><option>16</option><option>32</option></select></p><p id="calc"></p>
+<script>
+const D=__DATA__;const names=Object.keys(D);const colours=['#111','#a8894e','#2f6db5','#b8452f','#4c8c4a','#8a5fb0','#888','#d07a1f'];
+let on=new Set(['T128 bs32','T256 bs8']),share=1;
+const box=document.getElementById('runs'),c=document.getElementById('c').getContext('2d');
+names.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=on.has(n)?'on':'';
+b.onclick=()=>{on.has(n)?on.delete(n):on.add(n);b.className=on.has(n)?'on':'';draw()};box.appendChild(b)});
+function draw(){c.clearRect(0,0,880,400);const Y=v=>360-(Math.log(v)-Math.log(.65))/(Math.log(4.8)-Math.log(.65))*340,X=s=>50+s*800;
+c.font='12px Arial';c.fillStyle='#666';c.strokeStyle='#eee';[0.7,0.8,1,1.5,2,3,4.5].forEach(v=>{c.beginPath();c.moveTo(50,Y(v));c.lineTo(850,Y(v));c.stroke();c.fillText(v,14,Y(v)+4)});
+c.fillText("share of each run's steps (loss axis is logarithmic)",330,390);
+[...on].forEach((n,i)=>{const r=D[n],last=r.step[r.step.length-1];c.strokeStyle=c.fillStyle=colours[i%8];c.lineWidth=2;c.beginPath();let end=r.val[0];
+r.step.forEach((s,k)=>{if(s/last<=share){k?c.lineTo(X(s/last),Y(r.val[k])):c.moveTo(X(0),Y(r.val[0]));end=r.val[k]}});c.stroke();
+c.fillText(n+': '+end.toFixed(3),680,24+i*16);c.lineWidth=1})}
+document.getElementById('play').onclick=()=>{share=0;const go=()=>{share=Math.min(1,share+.008);draw();if(share<1)requestAnimationFrame(go)};go()};
+function temp(){const T=+document.getElementById('t').value,z=[3,2,1,0,-1],e=z.map(v=>Math.exp(v/T)),s=e.reduce((a,b)=>a+b),g=document.getElementById('d').getContext('2d');
+document.getElementById('tv').textContent=T.toFixed(2);g.clearRect(0,0,880,220);e.forEach((v,i)=>{const p=v/s;g.fillStyle='#a8894e';g.fillRect(60+i*160,190-p*170,100,p*170);g.fillStyle='#111';g.font='13px Arial';g.fillText((100*p).toFixed(1)+'%',90+i*160,182-p*170);g.fillText('score '+z[i],85+i*160,210)})}
+function calc(){const d=+w.value,L=+l.value,T=+b.value,B=+s.value;
+const n=96*d+T*d+L*(2*2*d+(d*3*d+3*d)+(d*d+d)+(d*4*d+4*d)+(4*d*d+d))+2*d;
+const per=(6*n+12*L*d*T)*B*T,steps=Math.floor(2e14*0.995/per);
+document.getElementById('calc').innerHTML='<b>'+n.toLocaleString()+'</b> parameters, <b>'+steps.toLocaleString()+'</b> steps fit in 99.5% of the 2e14 FLOP budget'}
+const w=document.getElementById('w'),l=document.getElementById('l'),b=document.getElementById('b'),s=document.getElementById('s');
+[w,l,b,s].forEach(e=>e.onchange=calc);document.getElementById('t').oninput=temp;draw();temp();calc();document.getElementById('play').click();
+if(location.hash==='#still'){share=1;requestAnimationFrame=()=>0;draw()}
+</script>

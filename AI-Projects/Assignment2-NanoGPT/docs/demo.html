@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assignment 2: run explorer</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:24px auto;padding:0 14px;color:#111;background:#fff}
+h2{border-bottom:2px solid #a8894e;padding-bottom:4px;margin-top:34px}
+canvas{width:100%;height:auto;border:1px solid #ddd;border-radius:8px}
+button{padding:6px 12px;margin:2px;border:1px solid #a8894e;background:#fff;border-radius:6px;cursor:pointer}
+button.on{background:#111;color:#fff}.note{color:#666;font-size:13px}input[type=range]{width:260px}
+td,th{padding:3px 12px;border-bottom:1px solid #eee;text-align:right}
+</style>
+<h1>Build and Pre-train Your Own GPT: run explorer</h1>
+<p class="note">Everything here comes from the logged outputs of the submitted notebook. No model runs in this page: the weights were not saved.</p>
+<h2>1. Replay the training runs</h2><p class="note">Checkpoint estimates on random validation batches, so end values differ a little from the final fixed-slice score (0.7016 for T256 bs8).</p><div id="runs"></div>
+<p><button id="play">Replay</button></p><canvas id="c" width="880" height="400"></canvas>
+<h2>2. Temperature: why samples change</h2>
+<p class="note">Illustration with five made-up scores (not model output). p = exp(z / T) / sum.</p>
+<p>Temperature <input type="range" id="t" min="0.2" max="2" step="0.05" value="0.8"> <b id="tv"></b></p><canvas id="d" width="880" height="220"></canvas>
+<h2>3. Parameters and compute</h2>
+<p>Width <select id="w"><option>96</option><option selected>128</option><option>192</option></select>
+ Layers <select id="l"><option selected>4</option><option>6</option></select>
+ Context <select id="b"><option>128</option><option selected>256</option><option>384</option><option>512</option></select>
+ Batch <select id="s"><option selected>8</option><option>16</option><option>32</option></select></p><p id="calc"></p>
+<script>
+const D={"default": {"step": [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000], "val": [4.6081, 1.8518, 1.415, 1.2304, 1.1515, 1.0679, 1.0246, 0.9904, 0.9306, 0.9141, 0.878, 0.8711, 0.8495]}, "T128 bs32": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8495], "val": [4.6081, 1.4447, 1.1542, 1.0179, 0.9727, 0.9555, 0.9295, 0.901, 0.8637, 0.8472, 0.8329, 0.8229, 0.7962, 0.78, 0.7665, 0.7605, 0.7453, 0.7463]}, "T256 bs16": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7357], "val": [4.6084, 1.6922, 1.2737, 1.0867, 1.009, 0.9527, 0.9101, 0.8875, 0.8703, 0.8244, 0.7825, 0.773, 0.7583, 0.75, 0.7389, 0.7338]}, "T256 bs8": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 13500, 14000, 14500, 14715], "val": [4.608, 2.0065, 1.3707, 1.2144, 1.1338, 1.0818, 1.0275, 0.987, 0.9608, 0.9662, 0.9069, 0.9113, 0.88, 0.8467, 0.8498, 0.817, 0.8301, 0.796, 0.7802, 0.7872, 0.7714, 0.7595, 0.7511, 0.7399, 0.737, 0.7119, 0.7287, 0.7207, 0.7125, 0.6943, 0.6873]}, "T256 bs16 lr4e-3": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7357], "val": [4.6084, 1.6186, 1.2274, 1.055, 0.9835, 0.9309, 0.8777, 0.8524, 0.8364, 0.795, 0.7578, 0.7491, 0.7335, 0.7265, 0.7126, 0.705]}, "T384 bs8": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 8650], "val": [4.5958, 2.1675, 1.3368, 1.2117, 1.1162, 1.0624, 0.9911, 0.9607, 0.9249, 0.8751, 0.8542, 0.8292, 0.8108, 0.7677, 0.7684, 0.743, 0.7369, 0.7281, 0.7098]}, "T512 bs8": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 5802], "val": [4.5994, 2.1234, 1.4001, 1.1948, 1.0366, 0.9727, 0.8917, 0.8244, 0.8128, 0.7552, 0.7668, 0.7328, 0.7387]}, "T128 bs8": {"step": [0, 2265, 4530, 6795, 9060, 11325, 13590, 15855, 18120, 20385, 22650, 24915, 27180, 29445, 31710, 33975, 33983], "val": [4.6075, 1.2463, 1.1359, 1.0778, 1.0098, 0.9983, 0.9234, 0.9051, 0.9295, 0.8712, 0.8393, 0.8424, 0.7913, 0.7931, 0.7636, 0.7618, 0.7657]}, "T256 bs8 d96": {"step": [0, 1592, 3184, 4776, 6368, 7960, 9552, 11144, 12736, 14328, 15920, 17512, 19104, 20696, 22288, 23880, 23887], "val": [4.5704, 1.3016, 1.1242, 1.032, 0.9399, 0.9385, 0.8848, 0.8775, 0.8582, 0.8086, 0.8199, 0.7868, 0.7742, 0.7499, 0.7425, 0.7413, 0.7177]}, "T256 bs8 L6": {"step": [0, 663, 1326, 1989, 2652, 3315, 3978, 4641, 5304, 5967, 6630, 7293, 7956, 8619, 9282, 9945, 9946], "val": [4.5964, 1.821, 1.2856, 1.105, 1.0579, 0.9761, 0.9391, 0.9097, 0.879, 0.8412, 0.7811, 0.7923, 0.7424, 0.7684, 0.7071, 0.7206, 0.7166]}, "T256 bs8 d192": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7227], "val": [4.6189, 1.7416, 1.3483, 1.193, 1.1296, 1.1257, 1.0524, 1.0106, 0.9625, 0.9473, 0.8957, 0.8695, 0.8452, 0.8534, 0.8216, 0.7894]}, "T256 bs8 drop0.1": {"step": [0, 981, 1962, 2943, 3924, 4905, 5886, 6867, 7848, 8829, 9810, 10791, 11772, 12753, 13734, 14715], "val": [4.608, 1.4181, 1.218, 1.0904, 1.0453, 0.9932, 0.942, 0.8906, 0.8958, 0.8402, 0.8613, 0.8422, 0.8073, 0.8095, 0.7902, 0.7716]}, "RoPE full seed1337": {"step": [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 13500, 14000, 14500, 14715], "val": [4.5687, 1.3727, 1.1821, 1.0872, 1.0522, 1.0056, 1.0025, 0.9471, 0.9404, 0.8927, 0.8935, 0.8867, 0.8778, 0.8641, 0.8599, 0.8324, 0.8294, 0.8129, 0.7949, 0.8343, 0.7995, 0.7722, 0.799, 0.752, 0.7427, 0.7625, 0.7335, 0.7119, 0.724, 0.7048, 0.7202]}};const names=Object.keys(D);const colours=['#111','#a8894e','#2f6db5','#b8452f','#4c8c4a','#8a5fb0','#888','#d07a1f'];
+let on=new Set(['T128 bs32','T256 bs8']),share=1;
+const box=document.getElementById('runs'),c=document.getElementById('c').getContext('2d');
+names.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=on.has(n)?'on':'';
+b.onclick=()=>{on.has(n)?on.delete(n):on.add(n);b.className=on.has(n)?'on':'';draw()};box.appendChild(b)});
+function draw(){c.clearRect(0,0,880,400);const Y=v=>360-(Math.log(v)-Math.log(.65))/(Math.log(4.8)-Math.log(.65))*340,X=s=>50+s*800;
+c.font='12px Arial';c.fillStyle='#666';c.strokeStyle='#eee';[0.7,0.8,1,1.5,2,3,4.5].forEach(v=>{c.beginPath();c.moveTo(50,Y(v));c.lineTo(850,Y(v));c.stroke();c.fillText(v,14,Y(v)+4)});
+c.fillText("share of each run's steps (loss axis is logarithmic)",330,390);
+[...on].forEach((n,i)=>{const r=D[n],last=r.step[r.step.length-1];c.strokeStyle=c.fillStyle=colours[i%8];c.lineWidth=2;c.beginPath();let end=r.val[0];
+r.step.forEach((s,k)=>{if(s/last<=share){k?c.lineTo(X(s/last),Y(r.val[k])):c.moveTo(X(0),Y(r.val[0]));end=r.val[k]}});c.stroke();
+c.fillText(n+': '+end.toFixed(3),680,24+i*16);c.lineWidth=1})}
+document.getElementById('play').onclick=()=>{share=0;const go=()=>{share=Math.min(1,share+.008);draw();if(share<1)requestAnimationFrame(go)};go()};
+function temp(){const T=+document.getElementById('t').value,z=[3,2,1,0,-1],e=z.map(v=>Math.exp(v/T)),s=e.reduce((a,b)=>a+b),g=document.getElementById('d').getContext('2d');
+document.getElementById('tv').textContent=T.toFixed(2);g.clearRect(0,0,880,220);e.forEach((v,i)=>{const p=v/s;g.fillStyle='#a8894e';g.fillRect(60+i*160,190-p*170,100,p*170);g.fillStyle='#111';g.font='13px Arial';g.fillText((100*p).toFixed(1)+'%',90+i*160,182-p*170);g.fillText('score '+z[i],85+i*160,210)})}
+function calc(){const d=+w.value,L=+l.value,T=+b.value,B=+s.value;
+const n=96*d+T*d+L*(2*2*d+(d*3*d+3*d)+(d*d+d)+(d*4*d+4*d)+(4*d*d+d))+2*d;
+const per=(6*n+12*L*d*T)*B*T,steps=Math.floor(2e14*0.995/per);
+document.getElementById('calc').innerHTML='<b>'+n.toLocaleString()+'</b> parameters, <b>'+steps.toLocaleString()+'</b> steps fit in 99.5% of the 2e14 FLOP budget'}
+const w=document.getElementById('w'),l=document.getElementById('l'),b=document.getElementById('b'),s=document.getElementById('s');
+[w,l,b,s].forEach(e=>e.onchange=calc);document.getElementById('t').oninput=temp;draw();temp();calc();document.getElementById('play').click();
+if(location.hash==='#still'){share=1;requestAnimationFrame=()=>0;draw()}
+</script>
