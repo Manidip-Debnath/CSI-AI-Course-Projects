@@ -1,0 +1,261 @@
+===== code cell [1] (id cell-002) =====
+NumPy 2.2.6 | ready
+
+===== code cell [2] (id cell-004) =====
+cells: [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 0), (1, 1), (1, 2), (1, 3), (1, 4), (2, 0), (2, 1), (2, 2), (2, 3), (2, 4)]
+non-terminal states: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+===== code cell [4] (id cell-007) =====
+✅ TODO 1 passed
+
+===== code cell [5] (id cell-009) =====
+P and R have shape (15, 4, 15)
+from S, action    up: {(0, 0): 0.9, (1, 0): 0.05, (1, 1): 0.05}
+from S, action right: {(0, 0): 0.05, (1, 1): 0.9, (2, 0): 0.05}
+from S, action  down: {(1, 0): 0.05, (1, 1): 0.05, (2, 0): 0.9}
+from S, action  left: {(0, 0): 0.05, (1, 0): 0.9, (2, 0): 0.05}
+[1 figure(s) shown here]
+
+===== code cell [6] (id cell-011) =====
+(a) from (1, 3), slip 0.1
+  action right:
+     -> (1, 4)   probability 0.90   reward +1
+     -> (0, 3)   probability 0.05   reward +0
+     -> (2, 3)   probability 0.05   reward -1
+  action up:
+     -> (0, 3)   probability 0.90   reward +0
+     -> (1, 4)   probability 0.05   reward +1
+     -> (1, 2)   probability 0.05   reward +0
+
+===== code cell [8] (id cell-015) =====
+✅ TODO 2 passed
+
+===== code cell [9] (id cell-016) =====
+random policy, V:
+ -0.3799   -0.3336   -0.2105    0.0514    0.4756
+ -0.5950   -0.5586   -0.4429   -0.0881    0.0000
+  0.0000    0.0000    0.0000    0.0000    0.0000
+
+safe route, V:
+  0.6047    0.6829    0.7713    0.8712    0.9835
+  0.5416    0.6084    0.6876    0.7866    0.0000
+  0.0000    0.0000    0.0000    0.0000    0.0000
+[1 figure(s) shown here]
+
+===== code cell [11] (id cell-019) =====
+✅ TODO 3 passed
+
+===== code cell [12] (id cell-020) =====
+action values and advantages at S
+    policy  action   Q(S, a)   A(S, a)
+    random      up   -0.3596   +0.2354
+    random   right   -0.5195   +0.0755
+    random    down   -0.9519   -0.3569
+    random    left   -0.5491   +0.0460
+safe route      up    0.5416   +0.0000
+safe route   right    0.4701   -0.0715
+safe route    down   -0.8482   -1.3898
+safe route    left    0.4159   -0.1257
+
+===== code cell [13] (id cell-022) =====
+(b) V(0,4) = 0.9835, V(0,3) = 0.8712, V(1,3) = 0.7866
+    right-hand side: 0.9 * (0.9*0.9835 + 0.05*0.8712 + 0.05*0.7866) = 0.8712
+    printed V(0,3)  = 0.8712
+
+(c) V(S) random policy      = -0.5950
+    V(S) 'up' at S, else random = -0.1396
+    advantages at S under the random policy: up +0.2354, right +0.0755, down -0.3569, left +0.0460
+    average advantage under the policy = +0.000000  (always 0)
+
+(a) how do episodes from S end?  (exact, no discount)
+    random policy: P(dock) = 0.0833   P(cliff) = 0.9167   expected length = 7.3 steps
+       safe route: P(dock) = 1.0000   P(cliff) = 0.0000   expected length = 6.9 steps
+
+===== code cell [15] (id cell-026) =====
+✅ TODO 4 passed
+
+===== code cell [17] (id cell-029) =====
+✅ TODO 5 passed
+
+===== code cell [18] (id cell-030) =====
+slip 0.0: 6 sweeps, V*(S) = 0.7290
+→ → → → ↓
+→ → → → D
+x x x x x 
+
+slip 0.1: 22 sweeps, V*(S) = 0.5452
+→ → → → ↓
+↑ ↑ → → D
+x x x x x 
+
+slip 0.1: V*(S) = 0.5452 (best policy), V(S) = 0.5416 (safe route)
+[1 figure(s) shown here]
+
+===== code cell [19] (id cell-q1c) =====
+V(dock) = 10.0000   (geometric series 1/(1-gamma) = 10.0000)
+V*(S)   = 5.6044   (original world: 0.5452)
+best policy, dock pays for ever:          best policy, original world:
+   → → → → ↓                                   → → → → ↓
+   → → → → D                                   ↑ ↑ → → D
+   x x x x x                                   x x x x x
+
+===== code cell [20] (id cell-032) =====
+(a) cells where the best arrow differs between slip 0 and slip 0.1:
+    (1, 0): slip 0 -> →,  slip 0.1 -> ↑   Q*(slip 0.1) = [ 0.5452  0.474  -0.8479  0.419 ]
+    (1, 1): slip 0 -> →,  slip 0.1 -> ↑   Q*(slip 0.1) = [ 0.6131  0.5523 -0.8437  0.4226]
+    Q*(1,3, [up right down left]) at slip 0.1 = [ 0.7915  0.8894 -0.8183  0.5608]
+
+(b) scan the slip probability
+     slip  Q*(S,up)  Q*(S,right)  best
+     0.00    0.5905       0.7290  right
+     0.01    0.5889       0.6949  right
+     0.02    0.5862       0.6617  right
+     0.03    0.5824       0.6294  right
+     0.04    0.5776       0.5979  right
+     0.05    0.5721       0.5671  up
+     0.06    0.5667       0.5372  up
+     0.07    0.5611       0.5119  up
+     0.10    0.5452       0.4740  up
+     0.20    0.4872       0.3488  up
+    smallest slip with best action 'up' at S: 0.05  (Q*(S,up) = 0.5721, Q*(S,right) = 0.5671)
+
+(c) gamma = 0.99, slip 0.1
+    best policy, gamma 0.99 ( 27 sweeps ):
+    → → → → ↓
+    ↑ ↑ ↑ ↑ D
+    x x x x x
+    (1, 2): gamma 0.9 -> →,  gamma 0.99 -> ↑   Q(gamma 0.9) = [ 0.697  0.705 -0.832  0.482]  Q(gamma 0.99) = [ 0.964  0.869 -0.804  0.847]
+    (1, 3): gamma 0.9 -> →,  gamma 0.99 -> ↑   Q(gamma 0.9) = [ 0.792  0.889 -0.818  0.561]  Q(gamma 0.99) = [ 0.977  0.899 -0.802  0.858]
+    V*(S): gamma 0.9 = 0.5452,  gamma 0.99 = 0.9425
+
+===== code cell [21] (id cell-035) =====
+one episode of the random policy:
+  step 0: in (1, 0) try right -> (1, 1), reward +0
+  step 1: in (1, 1) try  left -> (1, 0), reward +0
+  step 2: in (1, 0) try  left -> (1, 0), reward +0
+  step 3: in (1, 0) try right -> (1, 1), reward +0
+  step 4: in (1, 1) try    up -> (0, 1), reward +0
+  step 5: in (0, 1) try  down -> (0, 2), reward +0   (slipped)
+  step 6: in (0, 2) try  down -> (1, 2), reward +0
+  step 7: in (1, 2) try  left -> (0, 2), reward +0   (slipped)
+  step 8: in (0, 2) try  down -> (1, 2), reward +0
+  step 9: in (1, 2) try  down -> (2, 2), reward -1   (episode over)
+
+===== code cell [23] (id cell-038) =====
+✅ TODO 6 passed
+
+===== code cell [24] (id cell-039) =====
+Monte Carlo estimate of V(S) for the random policy, 5000 episodes: -0.5927 (standard error 0.0057)
+exact value from Part 2:                                        -0.5950
+
+===== code cell [26] (id cell-042) =====
+✅ TODO 7 passed
+
+===== code cell [28] (id cell-045) =====
+RMS error 0.0507
+✅ TODO 8 passed
+
+===== code cell [29] (id cell-046) =====
+alpha = 0.01: RMS error after 30 episodes 0.354, after 300 0.209, after 3000 0.043
+alpha = 0.05: RMS error after 30 episodes 0.258, after 300 0.091, after 3000 0.076
+alpha = 0.2 : RMS error after 30 episodes 0.157, after 300 0.087, after 3000 0.119
+[1 figure(s) shown here]
+
+===== code cell [31] (id cell-051) =====
+✅ TODO 9 passed
+
+===== code cell [33] (id cell-054) =====
+✅ TODO 10 passed
+
+===== code cell [35] (id cell-057) =====
+largest gap on the route 0.0138, mean return of the last 1000 episodes 0.4365
+✅ TODO 11 passed
+
+===== code cell [36] (id cell-059) =====
+value iteration (knew P and R):        Q-learning (5000 episodes of experience):
+   → → → → ↓                              → → → → ↓
+   ↑ ↑ → → D                              ↑ ↑ ↑ ↑ D
+   x x x x x                              x x x x x
+
+V*(S) = 0.5452;  value of the learned greedy policy at S = 0.5416
+cells where the greedy actions differ: [(1, 2), (1, 3)]
+
+   cell  max_a Q (learned)       V*           Q*: up, right, down, left  visits per episode
+ (0, 0)             0.6061   0.6088           [0.551 0.609 0.5   0.545]               1.164
+ (0, 1)             0.6621   0.6874           [0.619 0.687 0.559 0.552]               1.178
+ (0, 2)             0.7626   0.7764           [0.699 0.776 0.642 0.624]               1.176
+ (0, 3)             0.8534   0.8763           [0.789 0.876 0.8   0.708]               1.229
+ (0, 4)             0.9499   0.9837           [0.88  0.891 0.984 0.804]               1.149
+ (1, 0)             0.5497   0.5452       [ 0.545  0.474 -0.848  0.419]               1.208
+ (1, 1)             0.6069   0.6131       [ 0.613  0.552 -0.844  0.423]               0.189
+ (1, 2)             0.6958   0.7054       [ 0.697  0.705 -0.832  0.482]               0.111
+ (1, 3)             0.7882   0.8894       [ 0.792  0.889 -0.818  0.561]               0.093
+
+value of the ε-greedy version of the best policy at S: 0.4579
+[1 figure(s) shown here]
+
+===== code cell [37] (id cell-061) =====
+epsilon   V(S) of the learned greedy policy   mean training return, last 1000 episodes   V(S) of the epsilon-greedy best policy
+    0.0                              0.0000                                     0.0000                                   0.5452
+    0.1                              0.5416                                     0.4600                                   0.4579
+    0.3                              0.5416                                     0.2439                                   0.2495
+
+for comparison: V*(S) = 0.5452
+
+===== code cell [38] (id cell-q5code) =====
+(a) epsilon = 0, 5000 episodes
+    non-zero entries in Q: 0 of 60
+    episodes with a non-zero return: 0 of 5000
+    greedy action at S when every Q value is 0: up
+    learned greedy policy:
+    ↑ ↑ ↑ ↑ ↑
+    ↑ ↑ ↑ ↑ D
+    x x x x x
+    first 12 cells of an episode that always tries 'up': [(1, 1), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 1), (0, 1)]
+
+(c) value lost at S by the learned policy: V*(S) - V_learned(S) = 0.0036
+    value lost per differing cell (V* - V of the learned policy):
+    (1, 2): learned ↑ vs best →, V* = 0.7054, V(learned) = 0.6876, visits/episode = 0.111
+    (1, 3): learned ↑ vs best →, V* = 0.8894, V(learned) = 0.7866, visits/episode = 0.093
+
+(c) decomposition of V*(S) - V(learned)(S) = 0.0036 :
+       cell  discounted visits d(s)  loss per visit  contribution
+     (1, 2)                  0.0401          0.0088        0.0004
+     (1, 3)                  0.0336          0.0979        0.0033
+    sum of contributions = 0.0036
+
+===== code cell [39] (id cell-q6code) =====
+number of states ~ 50000^100 = 10^470
+Q-table entries ~ states x 50000 actions = 10^475
+atoms in the observable universe ~ 10^80;  seconds since the Big Bang ~ 10^17.6
+
+===== code cell [40] (id cell-x1) =====
+largest ratio residual_k / bound_k : 1.0 (<= 1 as the theory says)
+first sweep with change < 1e-8      : 22 (= the sweep count of TODO 4)
+[1 figure(s) shown here]
+
+===== code cell [41] (id cell-x2) =====
+
+[1 figure(s) shown here]
+
+===== code cell [42] (id cell-x3) =====
+  algorithm   mean training return (last 500)   V(S) of learned greedy policy
+ Q-learning                0.4535 ± 0.0068                  0.5416 ± 0.0000
+      SARSA                0.4411 ± 0.0089                  0.5427 ± 0.0016
+reference: V*(S) = 0.5452; epsilon-greedy version of the best policy = 0.4579
+
+SARSA's greedy policy (seed 0):
+→ → → → ↓
+↑ ↑ ↑ ↑ D
+x x x x x
+[1 figure(s) shown here]
+
+===== code cell [43] (id cell-x4) =====
+Learned-vs-exact agreement:
+  Monte Carlo vs exact (random policy): 0.0023  (standard error 0.0057)
+  TD(0) vs exact (random policy)      : 0.0197
+  Q-learning greedy vs V*             : 0.0036
+[1 figure(s) shown here]
+
+===== code cell [44] (id cell-067) =====
+SUMMARY {"P_S_right": [0.05, 0.05, 0.9], "V_random_S": -0.595, "V_safe_S": 0.5416, "Q_random_S": [-0.3596, -0.5195, -0.9519, -0.5491], "V_star_S": 0.5452, "sweeps": 22, "best_actions": [1, 1, 1, 1, 2, 0, 0, 1, 1], "V_star_S_slip0": 0.729, "G_001": 0.81, "mc_V_S": -0.5927, "td_step": [0.03], "q_step": [0.22], "q_learning_V_S": 0.5416}

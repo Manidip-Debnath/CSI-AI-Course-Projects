@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slippery ledge playground</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:700px;margin:0 auto;padding:16px;background:#fff;color:#111}
+h1{font-size:22px;border-bottom:4px solid #a8894e;padding-bottom:8px}
+h2{font-size:17px;margin-top:30px}
+label{display:block;margin:8px 0;font-size:14px}
+input[type=range]{width:260px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+.cell{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;font-size:13px}
+.cell b{font-size:22px}
+.robot{outline:4px solid #a8894e;outline-offset:-4px}
+button{background:#111;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;margin-right:8px}
+table{border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{border:1px solid #ccc;padding:4px 10px;text-align:right}
+.out{font-size:15px;margin:8px 0}
+.note{font-size:12px;color:#555}
+</style></head><body>
+<h1>Slippery ledge playground</h1>
+<p class="note">A JavaScript copy of the assignment's world and update rules, not the submitted Python. Browser random numbers, so learned results differ a little from the report.</p>
+
+<h2>1. Planning: value iteration</h2>
+<label>slip probability <input type="range" id="slip" min="0" max="0.4" step="0.005" value="0.1"> <span id="slipv"></span></label>
+<label>discount &gamma; <input type="range" id="gamma" min="0.5" max="0.99" step="0.01" value="0.9"> <span id="gammav"></span></label>
+<div class="grid" id="plan"></div>
+<div class="out" id="planout"></div>
+<button id="walk">Send the robot</button>
+
+<h2>2. Learning: Q-learning</h2>
+<label>exploration &epsilon; <input type="range" id="eps" min="0" max="1" step="0.05" value="0.1"> <span id="epsv"></span></label>
+<button id="train">Train 5000 episodes</button>
+<div class="grid" id="learn"></div>
+<div class="out" id="learnout">Not trained yet.</div>
+
+<h2>3. One random number used twice</h2>
+<p class="note">With equal seeds, the same number picks the random action and decides the slip. Tick the box to copy that.</p>
+<label><input type="checkbox" id="shared"> use one number for both</label>
+<button id="roll">Run 200,000 steps</button>
+<table id="slips"></table>
+<div class="out" id="tdout"></div>
+
+<script>
+const ROWS=3, COLS=5, MOVES=[[-1,0],[0,1],[1,0],[0,-1]], ARROWS=["↑","→","↓","←"], PERP=[[3,1],[0,2],[1,3],[2,0]];
+const START=5, DOCK=9, N=15;
+const terminal=s=>s===DOCK||s>=10;
+const reward=s=>s===DOCK?1:(s>=10?-1:0);
+function move(s,a){const r=Math.floor(s/COLS)+MOVES[a][0], c=s%COLS+MOVES[a][1]; return (r<0||r>=ROWS||c<0||c>=COLS)?s:r*COLS+c;}
+function outcomes(s,a,slip){return [[move(s,a),1-slip],[move(s,PERP[a][0]),slip/2],[move(s,PERP[a][1]),slip/2]];}
+function qOf(V,s,slip,g){return [0,1,2,3].map(a=>outcomes(s,a,slip).reduce((t,[n,p])=>t+p*(reward(n)+g*V[n]),0));}
+function argmax(x){let b=0; for(let i=1;i<x.length;i++) if(x[i]>x[b]) b=i; return b;}
+function solve(slip,g){let V=Array(N).fill(0), sweeps=0, change=1;
+  while(change>=1e-8 && sweeps<5000){change=0; const W=V.slice();
+    for(let s=0;s<N;s++) if(!terminal(s)){W[s]=Math.max(...qOf(V,s,slip,g)); change=Math.max(change,Math.abs(W[s]-V[s]));}
+    V=W; sweeps++;}
+  return {V, sweeps, pi:V.map((_,s)=>terminal(s)?0:argmax(qOf(V,s,slip,g)))};}
+function evaluate(pi,slip,g){let V=Array(N).fill(0);
+  for(let k=0;k<3000;k++) for(let s=0;s<N;s++) if(!terminal(s)) V[s]=qOf(V,s,slip,g)[pi[s]];
+  return V;}
+function colour(v){const t=Math.max(-1,Math.min(1,v)); return t>=0?`hsl(125,45%,${92-40*t}%)`:`hsl(10,60%,${92+30*t}%)`;}
+function draw(id,V,pi,robot){const g=document.getElementById(id); g.innerHTML="";
+  for(let s=0;s<N;s++){const d=document.createElement("div"); d.className="cell"+(s===robot?" robot":"");
+    if(s===DOCK){d.style.background="#3d8a5f"; d.style.color="#fff"; d.textContent="dock +1";}
+    else if(s>=10){d.style.background="#111"; d.style.color="#fff"; d.textContent="cliff -1";}
+    else{d.style.background=colour(V[s]); d.innerHTML=`<b>${ARROWS[pi[s]]}</b>${V[s].toFixed(3)}`;}
+    g.appendChild(d);}}
+const num=id=>+document.getElementById(id).value;
+let plan, timer;
+function replan(){clearInterval(timer); const slip=num("slip"), g=num("gamma");
+  document.getElementById("slipv").textContent=slip.toFixed(3); document.getElementById("gammav").textContent=g.toFixed(2);
+  plan=solve(slip,g); draw("plan",plan.V,plan.pi,START);
+  document.getElementById("planout").textContent=`From S go ${["up","right","down","left"][plan.pi[START]]}. V*(S) = ${plan.V[START].toFixed(4)} after ${plan.sweeps} sweeps.`;}
+function step(s,a,slip,u){const actual=u<1-slip?a:(u<1-slip/2?PERP[a][0]:PERP[a][1]); return move(s,actual);}
+document.getElementById("walk").onclick=()=>{clearInterval(timer); let s=START, n=0; draw("plan",plan.V,plan.pi,s);
+  timer=setInterval(()=>{s=step(s,plan.pi[s],num("slip"),Math.random()); n++; draw("plan",plan.V,plan.pi,s);
+    if(terminal(s)||n>=100){clearInterval(timer);
+      document.getElementById("planout").textContent=(s===DOCK?"Reached the dock":"Fell off or gave up")+` after ${n} steps.`;}},250);};
+document.getElementById("eps").oninput=()=>document.getElementById("epsv").textContent=num("eps").toFixed(2);
+document.getElementById("train").onclick=()=>{const eps=num("eps"), slip=0.1, g=0.9;
+  const Q=Array.from({length:N},()=>[0,0,0,0]); let total=0;
+  for(let e=0;e<5000;e++){let s=START, G=0, disc=1;
+    for(let t=0;t<100;t++){const a=Math.random()<eps?Math.floor(Math.random()*4):argmax(Q[s]);
+      const n=step(s,a,slip,Math.random()), r=reward(n), done=terminal(n);
+      Q[s][a]+=0.1*(r+(done?0:g*Math.max(...Q[n]))-Q[s][a]);
+      G+=disc*r; disc*=g; s=n; if(done) break;}
+    if(e>=4000) total+=G;}
+  const pi=Q.map(argmax); draw("learn",Q.map(q=>Math.max(...q)),pi);
+  const V=evaluate(pi,slip,g);
+  document.getElementById("learnout").textContent=`Learned policy is worth ${V[START].toFixed(4)} at S (best 0.5452). Return while training, last 1000 episodes: ${(total/1000).toFixed(3)}.`;};
+document.getElementById("roll").onclick=()=>{const shared=document.getElementById("shared").checked, slip=0.1, g=0.9;
+  const tried=[0,0,0,0], slipped=[0,0,0,0], V=Array(N).fill(0); let s=START, late=0, count=0;
+  for(let i=0;i<200000;i++){const u1=Math.random(), a=Math.floor(u1*4), u=shared?u1:Math.random();
+    const n=step(s,a,slip,u), done=terminal(n); tried[a]++; if(u>=1-slip) slipped[a]++;
+    V[s]+=0.005*(reward(n)+(done?0:g*V[n])-V[s]);
+    if(i>=100000){late+=V[START]; count++;}
+    s=done?START:n;}
+  document.getElementById("slips").innerHTML="<tr><th>intended move</th>"+["up","right","down","left"].map(x=>`<th>${x}</th>`).join("")+
+    "</tr><tr><td>slipped</td>"+tried.map((t,i)=>`<td>${(100*slipped[i]/t).toFixed(1)}%</td>`).join("")+"</tr>";
+  document.getElementById("tdout").textContent=`TD estimate of V(S) for the random policy: ${(late/count).toFixed(3)} (exact value in the specified world: -0.595).`;};
+document.getElementById("slip").oninput=replan; document.getElementById("gamma").oninput=replan;
+replan(); document.getElementById("epsv").textContent="0.10";
+</script>
+</body></html>
