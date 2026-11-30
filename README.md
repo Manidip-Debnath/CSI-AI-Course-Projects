@@ -32,6 +32,12 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 
 ![Interactive demo](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/demo_playground.png)
 
+## When the model should say "don't know"
+
+Skipping the rows where ten networks disagree raised accuracy on the answered rows from 95.2% to 96.3%, while still answering 97.2% of them. Far from the data, disagreement is not enough: 87% of far-away grid points still got a unanimous answer, so the demo also greys out far areas.
+
+![Where the model should not answer](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/11_dont_know.png)
+
 ## Assignment 1 at a glance
 
 | Measure (rerun of the submitted cells) | Value |
