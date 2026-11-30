@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assignment 3 playground: route search and tic-tac-toe</title>
+<style>
+body{font:15px/1.5 Arial,Helvetica,sans-serif;margin:0 auto;max-width:900px;padding:16px;color:#111;background:#fff}
+h1{font-size:22px}h2{font-size:18px;border-bottom:3px solid #a8894e;padding-bottom:4px;margin-top:28px}
+select,button,input{font:inherit;padding:3px 8px}label{margin-right:12px;white-space:nowrap}
+svg{width:100%;max-width:640px;height:auto;display:block}
+#board{display:grid;grid-template-columns:repeat(3,90px);gap:5px;margin:10px 0}
+#board button{height:90px;font-size:40px;font-weight:bold;border:1px solid #111;background:#fff;cursor:pointer}
+#board button small{font-size:13px;font-weight:normal;color:#887149}
+.out{min-height:3em}
+</style></head><body>
+<h1>Assignment 3 playground</h1>
+<p>A browser copy of the algorithms, for exploring. It is a re-implementation in JavaScript, not the submitted Python, so ties and random playouts can differ. AI assistance (Claude) was used to build this page.</p>
+<h2>Route search</h2>
+<p><label>From <select id="from"></select></label><label>To <select id="to"></select></label>
+<label>Priority <select id="alg"><option value="1">A*: g + h</option><option value="0">Uniform-cost: g</option><option value="g">Greedy: h</option><option value="1.4">Weighted: g + 1.4h</option><option value="2">Weighted: g + 2h</option><option value="5">Weighted: g + 5h</option></select></label>
+<button id="go">Search</button></p>
+<svg id="map" viewBox="50 220 540 390" role="img" aria-label="road map"></svg>
+<p class="out" id="route"></p>
+<h2>Tic-tac-toe</h2>
+<p><label>Opponent <select id="who"><option value="provided">MCTS as provided</option><option value="both">MCTS with both changes</option><option value="perfect">Perfect player</option></select></label>
+<label>Simulations <select id="n"><option>30</option><option>300</option><option selected>1000</option><option>3000</option></select></label>
+<label><input type="checkbox" id="second"> computer starts</label><button id="new">New game</button></p>
+<div id="board"></div>
+<p class="out" id="status"></p>
+<script>
+const DATA=__DATA__;
+const C=DATA.cities, E=DATA.roads, NB={}, $=id=>document.getElementById(id);
+for(const [a,b,d] of E){(NB[a]=NB[a]||[]).push([b,d]);(NB[b]=NB[b]||[]).push([a,d]);}
+const names=Object.keys(C).sort();
+for(const v of names){$('from').add(new Option(v,v));$('to').add(new Option(v,v));}
+$('from').value='E';$('to').value='T';
+const h=(a,b)=>Math.hypot(C[a][0]-C[b][0],C[a][1]-C[b][1]);
+function search(s,t,alg){
+  const f=(v,g)=>alg==='g'?h(v,t):g+Number(alg)*h(v,t);
+  const queue=[{v:s,g:0,p:null,f:f(s,0)}], best={[s]:0}, order=[];
+  while(queue.length){
+    queue.sort((a,b)=>a.f-b.f||a.g-b.g);
+    const node=queue.shift();
+    if(node.v===t){const path=[];for(let n=node;n;n=n.p)path.unshift(n.v);return {order,path,cost:node.g};}
+    order.push(node.v);
+    for(const [w,d] of NB[node.v]){const g=node.g+d;if(!(w in best)||g<best[w]){best[w]=g;queue.push({v:w,g,p:node,f:f(w,g)});}}
+  }
+}
+function draw(seen,path){
+  let s='';
+  for(const [a,b,d] of E){s+=`<line x1="${C[a][0]}" y1="${C[a][1]}" x2="${C[b][0]}" y2="${C[b][1]}" stroke="#ddd" stroke-width="2"/>`;
+    s+=`<text x="${(C[a][0]+C[b][0])/2}" y="${(C[a][1]+C[b][1])/2}" font-size="9" fill="#777" text-anchor="middle">${d}</text>`;}
+  if(path.length)s+=`<polyline points="${path.map(v=>C[v].join(',')).join(' ')}" fill="none" stroke="#b8452f" stroke-width="5"/>`;
+  for(const v of names){const fill=v===$('from').value?'#3d8a5f':v===$('to').value?'#111':seen.has(v)?'#a8894e':'#b9b9b9';
+    s+=`<circle cx="${C[v][0]}" cy="${C[v][1]}" r="11" fill="${fill}"/><text x="${C[v][0]}" y="${C[v][1]+4}" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">${v}</text>`;}
+  $('map').innerHTML=s;
+}
+let timer=null;
+function runRoute(){
+  clearInterval(timer);
+  const r=search($('from').value,$('to').value,$('alg').value), best=search($('from').value,$('to').value,'0').cost;
+  let k=0;
+  timer=setInterval(()=>{
+    k++;
+    const done=k>r.order.length;
+    draw(new Set(r.order.slice(0,k)),done?r.path:[]);
+    $('route').textContent=done?`Route ${r.path.join(' - ')}. Cost ${r.cost} (optimal ${best}). Expanded ${r.order.length} cities: ${r.order.join(', ')||'none'}.`:`Expanding ${r.order[k-1]}`;
+    if(done)clearInterval(timer);
+  },220);
+}
+$('go').onclick=runRoute;
+for(const id of ['from','to','alg'])$(id).onchange=runRoute;
+
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const winner=b=>{for(const [a,c,d] of LINES)if(b[a]!=='.'&&b[a]===b[c]&&b[a]===b[d])return b[a];return null;};
+const toMove=b=>[...b].filter(x=>x==='X').length===[...b].filter(x=>x==='O').length?'X':'O';
+const over=b=>winner(b)!==null||!b.includes('.');
+const moves=b=>[...b].map((x,i)=>x==='.'?i:-1).filter(i=>i>=0);
+const play=(b,i)=>b.slice(0,i)+toMove(b)+b.slice(i+1);
+const memo={};
+function value(b){ // for the player to move
+  if(b in memo)return memo[b];
+  if(winner(b))return memo[b]=-1;
+  if(!b.includes('.'))return memo[b]=0;
+  return memo[b]=Math.max(...moves(b).map(i=>-value(play(b,i))));
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function mcts(board,N,both){
+  const root={s:board,p:null,U:0,N:0,kids:[]};
+  const ucb=n=>n.N===0?Infinity:n.U/n.N+1.4*Math.sqrt(Math.log(n.p.N)/n.N);
+  const top=(list,key)=>list.reduce((a,b)=>key(b)>key(a)?b:a);
+  const select=n=>{while(n.kids.length)n=top(n.kids,ucb);return n;};
+  for(let i=0;i<N;i++){
+    const leaf=select(root);
+    if(!leaf.kids.length&&!over(leaf.s))leaf.kids=moves(leaf.s).map(m=>({s:play(leaf.s,m),p:leaf,U:0,N:0,kids:[],m}));
+    const child=select(leaf);
+    let s=child.s;const me=toMove(s);
+    while(!over(s))s=play(s,pick(moves(s)));
+    const w=winner(s);
+    let result=w===null?0:(w===me?-1:1);
+    for(let n=child;n;n=n.p){if(result>0)n.U+=result;else if(result===0&&both)n.U+=0.5;n.N++;result=-result;}
+  }
+  const chosen=top(root.kids,both?(n=>n.N):ucb);
+  return {move:chosen.m,visits:Object.fromEntries(root.kids.map(n=>[n.m,n.N]))};
+}
+let board,visits={},human='X',busy=false,score={win:0,draw:0,loss:0};
+function render(){
+  const el=$('board');el.innerHTML='';
+  [...board].forEach((x,i)=>{
+    const b=document.createElement('button');
+    b.setAttribute('aria-label',`square ${i+1}`);
+    b.innerHTML=x!=='.'?x:(i in visits?`<small>${visits[i]}</small>`:'');
+    b.onclick=()=>{if(busy||over(board)||board[i]!=='.'||toMove(board)!==human)return;board=play(board,i);visits={};step();};
+    el.appendChild(b);
+  });
+}
+function finish(){
+  const w=winner(board), key=w===null?'draw':w===human?'win':'loss';
+  score[key]++;
+  $('status').textContent=`${w===null?'Draw':w===human?'You win':'Computer wins'}. Your record on this page: ${score.win} won, ${score.draw} drawn, ${score.loss} lost.`;
+}
+function step(){
+  render();
+  if(over(board)){finish();return;}
+  if(toMove(board)===human){$('status').textContent=`Your move (${human}). Small numbers are the simulations the computer spent on each square at its last turn.`;return;}
+  busy=true;$('status').textContent='Computer is thinking';
+  const started=board;
+  setTimeout(()=>{
+    if(board!==started)return;
+    const who=$('who').value;
+    if(who==='perfect'){const v=value(board);board=play(board,pick(moves(board).filter(i=>-value(play(board,i))===v)));visits={};}
+    else{const r=mcts(board,Number($('n').value),who==='both');visits=r.visits;board=play(board,r.move);}
+    busy=false;step();
+  },30);
+}
+function newGame(){board='.........';visits={};busy=false;human=$('second').checked?'O':'X';step();}
+$('new').onclick=newGame;$('who').onchange=$('second').onchange=newGame;
+draw(new Set(),[]);runRoute();newGame();
+</script>
+</body></html>
