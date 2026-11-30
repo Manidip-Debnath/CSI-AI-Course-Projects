@@ -9,6 +9,15 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | Project | What it does |
 |---|---|
 | [Assignment 1: MLP for nonlinear classification](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
+| [Assignment 2: build and pre-train a GPT](AI-Projects/Assignment2-NanoGPT/) | A small GPT written from scratch and trained on TinyStories, with claim checks and a run explorer |
+
+## Assignment 2: a GPT from scratch
+
+![Saved sample from the final model being typed out](AI-Projects/Assignment2-NanoGPT/figures/anim/typing.gif)
+
+The final model scores 0.7016 nats per character against 0.7478 for the baseline, but on equal 128-character windows it scores 0.7532: the gain comes from how the score is measured.
+
+[Project page](AI-Projects/Assignment2-NanoGPT/) | [One-page summary](AI-Projects/Assignment2-NanoGPT/docs/SUMMARY.md)
 
 ## Assignment 1: what I claimed and what testing showed
 
