@@ -1,0 +1,4 @@
+name: tests-a2
+on: [push, pull_request]
+permissions: {contents: read}
+jobs: {test: {runs-on: ubuntu-latest, defaults: {run: {working-directory: AI-Projects/Assignment2-NanoGPT}}, steps: [{uses: actions/checkout@v4}, {uses: actions/setup-python@v5, with: {python-version: '3.12'}}, {run: pip install torch numpy pytest --extra-index-url https://download.pytorch.org/whl/cpu}, {run: pytest -q tests}]}}
