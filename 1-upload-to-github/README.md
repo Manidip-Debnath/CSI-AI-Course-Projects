@@ -15,7 +15,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 
 ![Saved sample from the final model being typed out](AI-Projects/Assignment2-NanoGPT/figures/anim/typing.gif)
 
-The final model scores 0.7016 nats per character against 0.7478 for the baseline, but on equal 128-character windows it scores 0.7532: the gain comes from how the score is measured.
+The final model scores 0.7016 nats per character against 0.7478 for the baseline, but on equal 128-character windows it scores 0.7532: the gain comes from how the score is measured. A later test on unused text with three seeds found the same.
 
 [Project page](AI-Projects/Assignment2-NanoGPT/) | [One-page summary](AI-Projects/Assignment2-NanoGPT/docs/SUMMARY.md)
 
@@ -32,10 +32,11 @@ The final model scores 0.7016 nats per character against 0.7478 for the baseline
 | 1 | Follow-up: does adding distance close the boundary? | Closed in 8 of 20 runs, 3 without | Not reliably |
 | 2 | The final setting beats the baseline | 0.7060 against 0.7522, three seeds | Holds for this score |
 | 2 | The gain means a better model | 0.7532 against 0.7478 on equal windows | No, it is the scoring window |
+| 2 | Held-out test: is the final setting better on unused text? | Equal windows: 0.7637 against 0.7620, three seeds | No advantage found |
 | 2 | The causal mask hides future characters | Earlier outputs moved by zero | Holds |
 | 2 | RoPE helps | Better at 35% of budget, worse at full | Depends on budget |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [GPT retraining kit, not yet run on the full model](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 

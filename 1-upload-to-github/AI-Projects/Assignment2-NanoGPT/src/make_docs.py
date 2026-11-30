@@ -34,12 +34,27 @@ CLAIMS = [["Statement in the submission", "Check", "Verdict"],
 SIZE = [["Model", "Parameters", "Steps in budget", "Loss"]] + [
     [n, f"{C['compute'][k]['params']:,}", f"{C['compute'][k]['steps']:,}", f"{F[k]:.4f}"] for n, k in
     [("width 96", "T256 bs8 d96"), ("width 128", "T256 bs8"), ("6 layers", "T256 bs8 L6"), ("width 192", "T256 bs8 d192")]]
-LIMITS = ["The extension did not retrain anything: no saved weights, no data in this folder. Losses are read from the notebook outputs.",
+LIMITS = ["The checks of the submission read its logged outputs. Retraining was done only for the later held-out test.",
           "The final setting was chosen by the same validation slice that produces the final score, so that score is a little optimistic.",
           "The score cuts text into windows of the model's own length, which favours longer contexts.",
-          "The window-length analysis and the model-size study use one seed each.",
+          "The model-size study uses one seed. The window effect was rechecked later with three seeds.",
           "Three seeds per group is very few for a significance test, and several tests were run without correction.",
           "TinyStories is simple synthetic English; nothing here says how the choices would do on other text."]
+
+
+H = json.loads((ROOT / "results/heldout/scores.json").read_text())
+
+
+def heldout_row(label, key):
+    s = H["summary"][key]
+    return [label] + [f"{s[n]['mean']:.4f} +/- {s[n]['sd']:.4f}" for n in ("baseline", "final")] + [
+        ", ".join(f"{g:+.4f}" for g in s["final_minus_baseline_by_seed"])]
+
+
+HELD = [["Held-out loss, 3 seeds", "Baseline", "Final", "Final minus baseline, by seed"],
+        heldout_row("Both on 128-character windows", "window_128"), heldout_row("Each on its own window", "own_window")]
+HELD_TEXT = (f"After the submission, both settings were retrained on a lab GPU and scored on {H['held_out']['held_stories']:,} stories "
+             "not used for training or for choosing settings. On equal windows the final model showed no advantage.")
 
 
 def md(rows):
@@ -68,7 +83,18 @@ A small GPT-style language model built from scratch in PyTorch and pre-trained o
 
 **Jump to:** [Demo](docs/demo.html) | [Summary](docs/SUMMARY.md) | [Slides](docs/A2_slides.pdf) | [Report](docs/A2_extension_report.pdf) | [Notebook](notebooks/A2_extensions.ipynb) | [Submitted notebook]({NB}) | [Submitted report](submission/report/IEEE_Report_Manidip_Debnath.pdf)
 
-**Retraining kit (not yet run on the full model):** [fair test, playground, attention viewer and learning replay](docs/RETRAIN.md)
+## Held-out test
+{HELD_TEXT}
+
+{md(HELD)}
+
+![Held-out scores](figures/09_heldout.png)
+
+![Samples during training](figures/anim/learning_replay.gif)
+
+*Samples saved while the final setting trained (seed 1337).*
+
+**Try the trained model:** download [`docs/playground.html`](docs/playground.html) and open it in a browser to write stories and view attention. [How the test was run](docs/RETRAIN.md)
 
 ## Submitted and added later
 | | What |
@@ -139,7 +165,7 @@ Retraining needs the submitted notebook, a GPU and the TinyStories download it p
 |---|---|
 | `submission/` | Original assignment files |
 | `src/` | Log reader, checks and generators |
-| `results/` | Numbers read from the logs and check results |
+| `results/` | Numbers read from the logs, check results and held-out test |
 | `figures/`, `assets/` | Charts, animations and banner |
 | `notebooks/` | Executed extension notebook |
 | `docs/` | Demo, summary, report, slides, scope and project map |
@@ -156,13 +182,20 @@ Retraining needs the submitted notebook, a GPU and the TinyStories download it p
 
 {md(CLAIMS)}
 
+## Held-out test
+{HELD_TEXT}
+
+{md(HELD)}
+
 ## Limitations
 """ + "\n".join(f"- {x}" for x in LIMITS) + "\n")
 (ROOT / "docs/SCOPE.md").write_text("""# Scope
 
 **In scope:** reading the logged results, checking arithmetic, statistics and code properties on a CPU, charts, demo and documents.
 
-**Out of scope:** changing the submitted files, retraining, new language-model results.
+**Added later:** one held-out retraining test, run on a lab GPU (see RETRAIN.md).
+
+**Out of scope:** changing the submitted files, other new language-model results.
 
 **Before making this public:** the submitted notebook contains the course's assignment text and solutions. Check the course rules.
 """)
