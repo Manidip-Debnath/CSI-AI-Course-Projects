@@ -91,6 +91,10 @@ The provided cut-off search caches results by board only and ignores the alpha-b
 | 3,000 | 111 of 300 (37%) | 0 of 300 (0%) |
 
 ## Playground
+![The playground in use: route search, then a game of tic-tac-toe](figures/anim/demo.gif)
+
+*A recording of the browser playground, a JavaScript copy of the algorithms.*
+
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser: run the searches on the map, and play tic-tac-toe against the provided MCTS, the changed one or a perfect player.
 
 ## Limitations
@@ -106,6 +110,7 @@ pytest -q tests
 python src/followups.py      # about 40 minutes on two cores
 python src/make_figures.py
 python src/make_demo.py
+python src/record_demo.py    # needs playwright
 python src/make_docs.py      # slides to PDF needs LibreOffice
 python src/make_notebook.py  # needs jupyter
 ```
