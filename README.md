@@ -11,6 +11,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | [Assignment 1: MLP for nonlinear classification](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
 | [Assignment 2: build and pre-train a GPT](AI-Projects/Assignment2-NanoGPT/) | A small GPT written from scratch and trained on TinyStories, with claim checks and a run explorer |
 | [Assignment 3: search and game-tree search](AI-Projects/Assignment3-Search-and-Games/) | A* route finding, minimax, alpha-beta and Monte Carlo tree search, with claim checks and a playground |
+| [Assignment 4: deciding under uncertainty](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | Expected utility, Bayes' rule, value of information, cost-based thresholds and risk, with claim checks and a playground |
 
 ## Assignment 2: a GPT from scratch
 
@@ -27,6 +28,14 @@ The final model scores 0.7016 nats per character against 0.7478 for the baseline
 A* finds the optimal routes and stays optimal on all 380 city pairs. The two changes to Monte Carlo tree search help a lot, but at 1,000 simulations they still lose some games to a perfect player.
 
 [Project page](AI-Projects/Assignment3-Search-and-Games/) | [One-page summary](AI-Projects/Assignment3-Search-and-Games/docs/SUMMARY.md)
+
+## Assignment 4: deciding under uncertainty
+
+![Savings across 1,000 simulated samples](AI-Projects/Assignment4-Decision-Under-Uncertainty/figures/anim/fraud_seeds.gif)
+
+The submitted numbers reproduce. The fraud saving of 30,380 dollars is right for its sample but low as an estimate: the middle of 1,000 samples is 36,330. A forecast is only safe to follow if its recorded accuracy is right.
+
+[Project page](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | [One-page summary](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/SUMMARY.md)
 
 ## Scoreboard: what testing showed
 
@@ -47,8 +56,11 @@ A* finds the optimal routes and stays optimal on all 380 city pairs. The two cha
 | 3 | A* is optimal and expands less than uniform-cost | All 380 city pairs optimal; never more expansions | Holds |
 | 3 | From depth 5 the cut-off player never loses | Checked against every opponent reply | Holds |
 | 3 | Both MCTS changes give the best possible result | Lost 12 of 300 at 1,000 simulations, 0 at 3,000 | Needs more simulations |
+| 4 | A cost-based threshold saves 30,380 dollars over 0.5 | Middle of 1,000 samples: 36,330 | Low as an estimate |
+| 4 | Information is never worth less than zero | Trusting a useless forecast loses 83 dollars a day | Needs a correct model |
+| 4 | A risk-averse agent buys the car insurance | With ln utility, only up to about 12,700 dollars of savings | Depends on assumptions |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 
