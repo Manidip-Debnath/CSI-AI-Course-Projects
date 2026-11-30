@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-label="Assignment 4 at a glance: best action, 450 dollars bake 200, forecast value vs price 22 vs 30, block threshold, not 0.5 t* = 0.1, expected saving per 10,000 36k">
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#fff}.g{fill:#c9a96a}.card{animation:up .8s ease-out both}.flow{stroke:#c9a96a;stroke-width:2;stroke-dasharray:6 8;fill:none;animation:run 1s linear infinite}.box{fill:#1d1d1d;stroke:#887149}.glow{animation:pulse 2.4s ease-in-out infinite}@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes run{to{stroke-dashoffset:-28}}@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1000" height="300" rx="16" fill="#111"/>
+<text x="40" y="44" font-size="24" font-weight="bold">Assignment 4 at a glance</text>
+<path class="flow" d="M60 115H940"/>
+<rect class="box glow" style="animation-delay:0.0s" x="40" y="90" width="116" height="50" rx="9"/><text x="98" y="120" font-size="14" text-anchor="middle">belief</text>
+<rect class="box glow" style="animation-delay:0.3s" x="174" y="90" width="116" height="50" rx="9"/><text x="232" y="120" font-size="14" text-anchor="middle">evidence</text>
+<rect class="box glow" style="animation-delay:0.6s" x="308" y="90" width="116" height="50" rx="9"/><text x="366" y="120" font-size="14" text-anchor="middle">Bayes</text>
+<rect class="box glow" style="animation-delay:0.9s" x="442" y="90" width="116" height="50" rx="9"/><text x="500" y="120" font-size="14" text-anchor="middle">utility</text>
+<rect class="box glow" style="animation-delay:1.2s" x="576" y="90" width="116" height="50" rx="9"/><text x="634" y="120" font-size="14" text-anchor="middle">average</text>
+<rect class="box glow" style="animation-delay:1.5s" x="710" y="90" width="116" height="50" rx="9"/><text x="768" y="120" font-size="14" text-anchor="middle">max</text>
+<rect class="box glow" style="animation-delay:1.8s" x="844" y="90" width="116" height="50" rx="9"/><text x="902" y="120" font-size="14" text-anchor="middle">act</text>
+<g class="card" style="animation-delay:0.20s"><rect class="box" x="40" y="190" width="218" height="82" rx="10"/><text x="149" y="230" font-size="30" font-weight="bold" text-anchor="middle" class="g">bake 200</text><text x="149" y="256" font-size="13" text-anchor="middle">best action, 450 dollars</text></g>
+<g class="card" style="animation-delay:0.45s"><rect class="box" x="273" y="190" width="218" height="82" rx="10"/><text x="382" y="230" font-size="30" font-weight="bold" text-anchor="middle" class="g">22 vs 30</text><text x="382" y="256" font-size="13" text-anchor="middle">forecast value vs price</text></g>
+<g class="card" style="animation-delay:0.70s"><rect class="box" x="506" y="190" width="218" height="82" rx="10"/><text x="615" y="230" font-size="30" font-weight="bold" text-anchor="middle" class="g">t* = 0.1</text><text x="615" y="256" font-size="13" text-anchor="middle">block threshold, not 0.5</text></g>
+<g class="card" style="animation-delay:0.95s"><rect class="box" x="739" y="190" width="218" height="82" rx="10"/><text x="848" y="230" font-size="30" font-weight="bold" text-anchor="middle" class="g">36k</text><text x="848" y="256" font-size="13" text-anchor="middle">expected saving per 10,000</text></g>
+</svg>

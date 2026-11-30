@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deciding under uncertainty: playground</title>
+<style>
+ body{font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:16px;color:#111}
+ h1{font-size:22px} h2{font-size:18px;border-bottom:3px solid #a8894e;padding-bottom:4px;margin-top:30px}
+ label{display:grid;grid-template-columns:230px 1fr 80px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+ input[type=range]{accent-color:#a8894e;width:100%}
+ .bar{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+ .bar div{height:18px;background:#b9b9b9;transition:width .15s} .bar.best div{background:#a8894e}
+ .say{background:#f4efe2;padding:10px 12px;border-radius:6px;font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Deciding under uncertainty: playground</h1>
+<p>A JavaScript copy of the formulas in the Assignment 4 notebook. Move a slider and watch the best action change.</p>
+
+<h2>1. The bakery and its forecast</h2>
+<p>Here the forecast is equally accurate at every demand level, unlike the notebook's record.</p>
+<label>Chance of low demand <input id="low" type="range" min="0" max="100" value="30"><output></output></label>
+<label>Chance of high demand <input id="high" type="range" min="0" max="100" value="20"><output></output></label>
+<label>Forecast accuracy <input id="q" type="range" min="34" max="100" value="70"><output></output></label>
+<label>Forecast price per day <input id="price" type="range" min="0" max="120" value="30"><output></output></label>
+<div id="bakeBars"></div>
+<p class="say" id="bakeSay"></p>
+
+<h2>2. Where should the fraud detector block?</h2>
+<label>Cost of a false alarm <input id="f" type="range" min="1" max="200" value="20"><output></output></label>
+<label>Cost of a miss <input id="m" type="range" min="1" max="500" value="180"><output></output></label>
+<label>Your threshold <input id="t" type="range" min="0" max="100" value="50"><output></output></label>
+<div id="fraudBars"></div>
+<p class="say" id="fraudSay"></p>
+
+<h2>3. Should you insure?</h2>
+<label>Savings <input id="w" type="range" min="9000" max="60000" step="500" value="10000"><output></output></label>
+<label>Loss covered <input id="x" type="range" min="400" max="8500" step="100" value="8000"><output></output></label>
+<label>Chance of the loss (%) <input id="p" type="range" min="1" max="30" value="2"><output></output></label>
+<label>Price <input id="c" type="range" min="10" max="600" step="10" value="250"><output></output></label>
+<div id="insBars"></div>
+<p class="say" id="insSay"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const val = id => +$(id).value;
+const eu = (belief, U) => U.map(row => row.reduce((s, u, i) => s + u * belief[i], 0));
+const argmax = v => v.indexOf(Math.max(...v));
+const BATCH = [100, 200, 300];
+const U = BATCH.map(b => BATCH.map(d => 5 * Math.min(b, d) - 2 * b));
+
+function bars(id, rows, best) {
+  const top = Math.max(...rows.map(r => Math.abs(r[1])), 1e-9);
+  $(id).innerHTML = rows.map((r, i) => `<div class="bar${i === best ? " best" : ""}"><span>${r[0]}</span>` +
+    `<span><div style="width:${100 * Math.abs(r[1]) / top}%"></div></span><span>${r[2]}</span></div>`).join("");
+}
+
+function bakery() {
+  const low = val("low") / 100, high = Math.min(val("high") / 100, 1 - low), belief = [low, 1 - low - high, high];
+  const q = val("q") / 100, price = val("price");
+  const L = [0, 1, 2].map(s => [0, 1, 2].map(j => s === j ? q : (1 - q) / 2));
+  const now = eu(belief, U), a = argmax(now);
+  let look = 0;
+  const plan = [0, 1, 2].map(j => {
+    const joint = belief.map((p, s) => p * L[s][j]);  // unnormalised: summing the maxima gives P(e) * max EU
+    const v = eu(joint, U);
+    look += Math.max(...v);
+    return BATCH[argmax(v)];
+  });
+  const voi = look - now[a];
+  bars("bakeBars", now.map((v, i) => ["bake " + BATCH[i], v, v.toFixed(0) + " $"]), a);
+  $("bakeSay").innerHTML = `Without a forecast: <b>bake ${BATCH[a]}</b>. After a low / medium / high forecast: ` +
+    `bake <b>${plan.join(" / ")}</b>.<br>The forecast is worth <b>${Math.max(voi, 0).toFixed(1)} $</b> a day: ` +
+    `<b>${voi > price ? "buy it" : "do not buy it"}</b>. (Chances used: ${belief.map(p => (100 * p).toFixed(0) + "%").join(", ")}.)`;
+}
+
+// Exact expected utility when the true fraud probability is u^12, u uniform (the notebook's simulator).
+function fraudUtility(t, F, M) {
+  const a = Math.pow(t, 1 / 12), U2 = [[-10, -F], [-10 - M, 0]];
+  return U2[1][0] * a ** 13 / 13 + U2[1][1] * (a - a ** 13 / 13)
+       + U2[0][0] * (1 - a ** 13) / 13 + U2[0][1] * ((1 - a) - (1 - a ** 13) / 13);
+}
+
+function fraud() {
+  const F = val("f"), M = val("m"), t = val("t") / 100, best = F / (F + M);
+  const mine = fraudUtility(t, F, M), opt = fraudUtility(best, F, M);
+  bars("fraudBars", [["your rule", mine, mine.toFixed(2) + " $"], ["t* rule", opt, opt.toFixed(2) + " $"]], 1);
+  $("fraudSay").innerHTML = `Block when the fraud probability is above <b>t* = ${best.toFixed(3)}</b>.<br>` +
+    `Your threshold costs <b>${(10000 * (opt - mine)).toFixed(0)} $</b> more per 10,000 transactions (expected, ` +
+    `with calibrated scores).`;
+}
+
+function insure() {
+  const w = val("w"), x = val("x"), p = val("p") / 100, c = val("c");
+  const worst = [["linear", p * x], ["square root", w - ((1 - p) * Math.sqrt(w) + p * Math.sqrt(w - x)) ** 2],
+    ["ln", w - Math.exp((1 - p) * Math.log(w) + p * Math.log(w - x))], ["-1/x", w - 1 / ((1 - p) / w + p / (w - x))]];
+  bars("insBars", worst.map(r => [r[0], r[1], r[1].toFixed(0) + " $"]), 2);
+  const buyers = worst.filter(r => r[1] > c).map(r => r[0]);
+  $("insSay").innerHTML = `The most each agent would pay is shown above. At a price of <b>${c} $</b>, ` +
+    (buyers.length ? `these buy: <b>${buyers.join(", ")}</b>.` : "<b>nobody buys</b>.");
+}
+
+function update() {
+  document.querySelectorAll("label").forEach(l => l.querySelector("output").value = l.querySelector("input").value);
+  bakery(); fraud(); insure();
+}
+document.querySelectorAll("input").forEach(i => i.addEventListener("input", update));
+update();
+</script>
+</body>
+</html>
