@@ -31,7 +31,7 @@ small{color:#555}
 <header><h1>How a small neural network draws a curved boundary</h1>
 <p>CSI AI course, Assignment 1 &middot; Manidip Debnath &middot; Oakland University student project</p></header>
 <main>
-<nav><button id="tabA" class="on">Trained network</button><button id="tabB">Train it yourself</button></nav>
+<nav><button id="tabA" class="on">Trained network</button><button id="tabB">Train it yourself</button><button id="tabC">Compare and replay</button></nav>
 <div class="key" style="margin-top:10px"><span style="background:#2f6db5;margin-left:0"></span>class 0<span style="background:#e8862a"></span>class 1<span style="background:#fff;border:1px solid #999"></span>undecided (about 0.5)</div>
 
 <section id="A" class="row">
@@ -61,6 +61,16 @@ small{color:#555}
 <label>Or load your own CSV (x1,x2,label) <input type="file" id="file" accept=".csv"></label>
 <small>Synthetic points are made in your browser. A file you load stays on your computer.</small></div>
 </div>
+</section>
+<section id="C" hidden>
+<div class="card" style="margin-top:16px"><label>Network 1: units <select id="cu1"><option selected>2</option><option>4</option><option>8</option><option>16</option></select> activation <select id="ca1"><option value="relu">ReLU</option><option value="tanh">Tanh</option></select></label><label>Network 2: units <select id="cu2"><option>2</option><option>4</option><option selected>8</option><option>16</option></select> activation <select id="ca2"><option value="relu">ReLU</option><option value="tanh">Tanh</option></select></label>
+<button class="act main" id="cgo">Train both</button>
+<label>Replay: epoch <b id="cep">0</b> <input type="range" id="cslide" min="0" max="0" value="0" style="width:100%" disabled></label>
+<small>Each network has two hidden layers and learns from the same synthetic points.</small></div>
+<div class="row"><div><canvas id="c1" width="480" height="400" aria-label="Network 1 boundary"></canvas><div id="s1"></div></div>
+<div><canvas id="c2" width="480" height="400" aria-label="Network 2 boundary"></canvas><div id="s2"></div></div></div>
+<div class="card" style="margin-top:12px"><b>Neuron view:</b> what each unit of the first hidden layer responds to, at the epoch shown. Stronger orange means a larger output; blue means negative (Tanh only).
+<div>Network 1</div><div id="n1"></div><div>Network 2</div><div id="n2"></div></div>
 </section>
 </main>
 <script>
@@ -233,16 +243,94 @@ $("file").onchange = async e => {
   if (!rows.length) { alert("No rows of x1,x2,label (label 0 or 1) found."); return; }
   pts = rows; restart();
 };
-function show(a) {
-  $("A").hidden = !a; $("B").hidden = a;
-  $("tabA").className = a ? "on" : ""; $("tabB").className = a ? "" : "on";
-  if (a) stop(); else drawB();
+function show(tab) {
+  for (const k of ["A", "B", "C"]) { $(k).hidden = k !== tab; $("tab" + k).className = k === tab ? "on" : ""; }
+  if (tab !== "B") stop(); else drawB();
 }
-$("tabA").onclick = () => show(true);
-$("tabB").onclick = () => show(false);
+for (const k of ["A", "B", "C"]) $("tab" + k).onclick = () => show(k);
+
+/* ---- compare and replay ---- */
+let cData = [], cRuns = [], cBusy = false;
+function cNet(units) {
+  const sizes = [2, units, units, 1];
+  return {t: 0, layers: sizes.slice(1).map((out, k) => ({inp: sizes[k], out,
+    p: Float64Array.from({length: out * (sizes[k] + 1)}, (_, i) => i % (sizes[k] + 1) === sizes[k] ? 0 : gauss() * Math.sqrt(2 / sizes[k])),
+    m: new Float64Array(out * (sizes[k] + 1)), v: new Float64Array(out * (sizes[k] + 1))}))};
+}
+const cAct = (z, kind) => kind === "relu" ? Math.max(0, z) : Math.tanh(z);
+function cForward(layers, x, kind) {
+  const acts = [x], zs = [];
+  layers.forEach((l, k) => {
+    const a = acts[k], z = [];
+    for (let i = 0; i < l.out; i++) { const o = i * (l.inp + 1); let s = l.p[o + l.inp]; for (let j = 0; j < l.inp; j++) s += l.p[o + j] * a[j]; z.push(s); }
+    zs.push(z); acts.push(k === layers.length - 1 ? z : z.map(v => cAct(v, kind)));
+  });
+  return {acts, zs, p: sig(acts[acts.length - 1][0])};
+}
+function cStep(net, batch, kind) {
+  const grads = net.layers.map(l => new Float64Array(l.p.length));
+  for (const [x, y, t] of batch) {
+    const f = cForward(net.layers, [x / 2, y / 2], kind);
+    let delta = [f.p - t];
+    for (let k = net.layers.length - 1; k >= 0; k--) {
+      const l = net.layers[k], a = f.acts[k], prev = new Array(l.inp).fill(0);
+      for (let i = 0; i < l.out; i++) {
+        const o = i * (l.inp + 1);
+        for (let j = 0; j < l.inp; j++) { grads[k][o + j] += delta[i] * a[j] / batch.length; prev[j] += l.p[o + j] * delta[i]; }
+        grads[k][o + l.inp] += delta[i] / batch.length;
+      }
+      if (k > 0) delta = prev.map((v, j) => v * (kind === "relu" ? (f.zs[k - 1][j] > 0 ? 1 : 0) : 1 - Math.tanh(f.zs[k - 1][j]) ** 2));
+    }
+  }
+  net.t++;
+  net.layers.forEach((l, k) => l.p.forEach((_, i) => {
+    const g = grads[k][i];
+    l.m[i] = .9 * l.m[i] + .1 * g; l.v[i] = .999 * l.v[i] + .001 * g * g;
+    l.p[i] -= .02 * (l.m[i] / (1 - .9 ** net.t)) / (Math.sqrt(l.v[i] / (1 - .999 ** net.t)) + 1e-8);
+  }));
+}
+const cCopy = net => net.layers.map(l => ({inp: l.inp, out: l.out, p: l.p.slice()}));
+function cShow(e) {
+  $("cep").textContent = e;
+  cRuns.forEach((run, n) => {
+    const layers = run.snaps[e], c = $("c" + (n + 1)), g = c.getContext("2d");
+    paint(c, NEAR, (x, y) => cForward(layers, [x / 2, y / 2], run.kind).p);
+    let right = 0;
+    for (const [x, y, t] of cData) {
+      const [px, py] = toPixel(c, NEAR, x, y);
+      g.beginPath(); g.arc(px, py, 2.5, 0, 7); g.fillStyle = `rgb(${t ? ORANGE : BLUE})`; g.fill(); g.strokeStyle = "#111"; g.lineWidth = .5; g.stroke();
+      right += (cForward(layers, [x / 2, y / 2], run.kind).p > .5) === (t === 1);
+    }
+    $("s" + (n + 1)).textContent = `Network ${n + 1}: ${(100 * right / cData.length).toFixed(1)}% of the points correct`;
+    const box = $("n" + (n + 1)); box.textContent = "";
+    for (let u = 0; u < layers[0].out; u++) {
+      const small = document.createElement("canvas");
+      small.width = 70; small.height = 60; small.style.margin = "2px"; small.setAttribute("aria-label", "unit " + (u + 1));
+      box.appendChild(small);
+      paint(small, NEAR, (x, y) => sig(2 * cForward(layers, [x / 2, y / 2], run.kind).acts[1][u]));
+    }
+  });
+}
+$("cgo").onclick = () => {
+  if (cBusy) return;
+  cBusy = true; $("cslide").disabled = true; cData = synthetic(300);
+  cRuns = [1, 2].map(n => { const net = cNet(+$("cu" + n).value); return {net, kind: $("ca" + n).value, snaps: [cCopy(net)]}; });
+  let e = 0;
+  const tick = () => {
+    const order = cData.slice().sort(() => Math.random() - .5);
+    for (const run of cRuns) { for (let i = 0; i < order.length; i += 32) cStep(run.net, order.slice(i, i + 32), run.kind); run.snaps.push(cCopy(run.net)); }
+    e++;
+    $("cslide").max = e; $("cslide").value = e;
+    if (e % 5 === 0 || e === 60) cShow(e);
+    if (e < 60) requestAnimationFrame(tick); else { cBusy = false; $("cslide").disabled = false; }
+  };
+  cShow(0); requestAnimationFrame(tick);
+};
+$("cslide").oninput = () => cShow(+$("cslide").value);
 
 pts = synthetic(); fitScale(); newNet(); drawA();
-if (location.hash === "#train") { show(false); }
+if (location.hash === "#train") { show("B"); }
+if (location.hash === "#compare") { show("C"); $("cgo").click(); }
 </script>
 </body>
 </html>

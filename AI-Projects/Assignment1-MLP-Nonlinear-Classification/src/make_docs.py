@@ -77,6 +77,7 @@ AI assistance (Claude) was used to build the extension.
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs no server or internet connection.
 
 - **Trained network:** point at the map to read the probability, and zoom out to see what happens outside the data.
+- **Compare and replay:** train two networks side by side, replay training epoch by epoch and see what each first-layer unit responds to.
 - **Train it yourself:** change layers, units, activation and learning rate, and watch the boundary form on synthetic points, your own clicks or your own CSV.
 
 <p align="center"><img src="figures/demo_playground.png" alt="Demo playground" width="80%"></p>
@@ -104,6 +105,23 @@ The dashed box is the range of the training data. Colours far outside it are ext
 """ + "\n".join(f"- {m}" for m in MORE) + f"""
 
 ![Reliability of the probabilities](figures/05_reliability.png)
+
+## Follow-up experiments
+| Question | Result |
+|---|---|
+| Where do 20 networks disagree? | On 10.7% of grid points inside the training range box and 18.0% outside it |
+| Does temperature scaling improve calibration? | No clear gain: calibration error rose from 0.027 to 0.032, log loss barely moved (300 held-back rows) |
+| Do other models do better? | No clear difference: MLP 95.5%, 15 nearest neighbours 95.5%, RBF SVM 95.4%, random forest 95.1% (10 splits) |
+| What if training labels are wrong? | Little change: 95.5% with none flipped, 95.3% with 30% flipped at random (last epoch, clean rows) |
+| How small can it be? | Single runs with 2, 4 and 8 units reach 96.0% to 97.0%, but over 10 seeds 2 units averaged only 86.0% |
+
+![Disagreement between networks](figures/06_disagreement.png)
+
+![Boundary forming during training](figures/training.gif)
+
+*The animation shows a small network (two layers of 8 units), not the submitted 64-unit one.*
+
+Other plots: [calibration](figures/07_calibration.png), [models](figures/08_models.png), [label noise](figures/09_label_noise.png), [small networks](figures/10_small_networks.png). Code: [`src/more_experiments.py`](src/more_experiments.py).
 
 ## Limitations
 """ + "\n".join(f"- {m}" for m in LIMITS) + """
