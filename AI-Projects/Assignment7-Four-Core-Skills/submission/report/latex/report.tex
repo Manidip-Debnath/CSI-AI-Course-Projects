@@ -1,0 +1,593 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{url}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=none}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\begin{document}
+
+\title{Four Core Skills of Artificial Intelligence:\\ Search, Learning, Uncertainty and Reward\\ in a Delivery-Robot Case Study}
+
+\author{\IEEEauthorblockN{Manidip Debnath}
+\IEEEauthorblockA{Oakland University\\
+Rochester, Michigan, USA\\
+manidipdeb@oakland.edu}}
+
+\maketitle
+
+\begin{abstract}
+This report documents a hands-on study of four core skills of artificial intelligence---search, learning from data, reasoning under uncertainty, and learning from reward---using a small delivery-robot scenario implemented in Python with NumPy and Matplotlib. In Part~1 we implement A* search, minimax, alpha--beta pruning and the UCB1 rule of Monte Carlo tree search (MCTS). In Part~2 we implement the mean squared error, a gradient-descent step and $k$-nearest neighbors, and study overfitting and clustering. In Part~3 we implement Bayes' rule, the maximum expected utility (MEU) decision rule and the value of information. In Part~4 we implement the discounted return, value iteration, the Q-learning update and a group-baseline policy gradient. All thirteen programming exercises pass their automated tests. Key measured results are: A* expands 5 of 8 places versus 8 for uniform-cost search (UCS); alpha--beta visits about 19\% of the positions minimax visits from 20 matches; a degree-9 polynomial reaches a training error of 0.00 but a test error of 48.95; the posterior probability of rain after one ``rain'' reading is 0.667; the sensor has a value of information of 0.36; and Q-learning with $\varepsilon=0.3$ recovers the optimal policy that value iteration computes from the model.
+\end{abstract}
+
+\begin{IEEEkeywords}
+A* search, minimax, alpha--beta pruning, Monte Carlo tree search, gradient descent, overfitting, $k$-nearest neighbors, Bayes' rule, expected utility, value of information, value iteration, Q-learning, policy gradient.
+\end{IEEEkeywords}
+
+%==============================================================
+\section{Introduction}
+A small delivery robot needs four different kinds of intelligence in a single day: it must find a short route and play a game well (search), predict delivery times and late deliveries from past data (learning), decide whether to cover a parcel when its rain sensor is unreliable (probabilistic reasoning), and learn which way to go from rewards alone (reinforcement learning). These four skills correspond to the main branches of the field described in standard textbooks~\cite{russell}.
+
+The aim of this work is to implement the key line or two of each method, verify it with automated tests, observe its behavior on a small problem with made-up numbers, and explain the results. Fig.~\ref{fig:overview} summarizes the structure of the study. All code runs in a few seconds and needs only NumPy and Matplotlib; all numbers in the examples (roads, deliveries, probabilities, rewards) are synthetic.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/fig_overview.png}
+\caption{Structure of the study: one scenario, four skills, and their link to real-world applications.}
+\label{fig:overview}
+\end{figure}
+
+\paragraph*{Contributions} (i) Correct implementations of 13 core algorithmic steps (Table~\ref{tab:todo}); (ii) measured results and figures for every part; (iii) an interpretation of each result in terms of the underlying theory, including failure cases (an inadmissible heuristic, overfitting, no exploration, and a degenerate policy-gradient group).
+
+\begin{table}[t]
+\caption{Implemented components and test status}
+\label{tab:todo}
+\centering
+\small
+\begin{tabular}{@{}clc@{}}
+\toprule
+\# & Component & Test \\
+\midrule
+1 & A* priority $f=g+h$ & pass \\
+2 & Minimax value & pass \\
+3 & UCB1 score (MCTS) & pass \\
+4 & Mean squared error & pass \\
+5 & Gradient-descent step & pass \\
+6 & $k$-nearest neighbors & pass \\
+7 & Bayes' rule (posterior) & pass \\
+8 & Best action by expected utility & pass \\
+9 & Value of information & pass \\
+10 & Discounted return & pass \\
+11 & Value iteration & pass \\
+12 & Q-learning update & pass \\
+13 & Policy-gradient step & pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================
+\section{Part 1: Search}
+\subsection{A* on the town map}
+The robot must travel from \emph{Home} to the \emph{Library} on the road network of Fig.~\ref{fig:town}. Search states are places, actions are roads with cost equal to their length in km, and the goal test is ``is this the Library?''. A* expands the frontier node with the smallest
+\begin{equation}
+f(n)=g(n)+h(n),
+\end{equation}
+where $g(n)$ is the cost of the route found so far and $h(n)$ is the straight-line distance to the Library~\cite{hart}. With $h\equiv 0$ A* reduces to uniform-cost search. A heuristic is \emph{admissible} if $h(n)\le h^*(n)$, the true remaining cost, for every $n$; then A* returns a cheapest route~\cite{hart,russell}. The implementation computes \texttt{g\_new = g + length} and \texttt{f\_new = g\_new + h[neighbor]}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/nb_cell05.png}
+\caption{Town map with road lengths (km) and straight-line distances $h$ to the Library (output of the notebook).}
+\label{fig:town}
+\end{figure}
+
+\begin{table}[t]
+\caption{A* versus uniform-cost search on the town map}
+\label{tab:astar}
+\centering
+\small
+\begin{tabular}{@{}lccp{1.55in}@{}}
+\toprule
+Method & Cost & Exp. & Order of expansion \\
+\midrule
+A* ($h$) & 10 & 5 & Home, Park, Market, Bridge, Library \\
+UCS ($h=0$) & 10 & 8 & Home, Lake, Park, Farm, Market, Bridge, School, Library \\
+A* (\texttt{H\_BAD}) & 12 & 6 & Home, Park, Lake, School, Farm, Library \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Heuristic versus true remaining cost}
+\label{tab:admissible}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Place & Home & Park & Mkt. & Farm & Lake & Sch. & Bridge \\
+\midrule
+$h$ & 8 & 7 & 6 & 9 & 9 & 3 & 4 \\
+True cost & 10 & 8 & 7 & 13 & 12 & 4 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both A* and UCS return the route Home--Park--Market--Bridge--Library of length 10 (Table~\ref{tab:astar}), but A* expands only 5 places while UCS expands all 8. UCS also expands the Lake, the Farm and the School because it only looks at $g$ and so explores every place cheaper than the goal. A* never expands the Farm because its priority $f=3+9=12$ exceeds the goal's $f=10+0=10$; the Lake ($2+9=11$) and the School ($8+3=11$) are likewise above 10.
+
+\paragraph*{Inadmissible heuristic} \texttt{H\_BAD} equals $h$ except $h(\text{Market})=10$. Table~\ref{tab:admissible} shows that the true cost from the Market is 7, so $10>7$ and the heuristic is not admissible. The Market, reached through the Park with $g=3$, gets $f=3+10=13$, while the Library reached through the School has $g=12$ and $f=12<13$. A* therefore pops the Library first and returns the longer route Home--Park--School--Library of length 12 (Table~\ref{tab:astar}). An admissible heuristic can never make the optimal route look worse than the optimal cost.
+
+\subsection{A* on the depot floor}
+The same implementation solves a grid problem: the robot crosses a $6\times 10$ depot floor from S to G around a shelf (56 free cells, unit move cost). With the Manhattan distance $h(r,c)=|r-r_G|+|c-c_G|$ A* returns a route of 13 moves and expands 40 cells; with $h\equiv0$ the cost is also 13 but 53 cells are expanded (Table~\ref{tab:floor}). The Manhattan distance is admissible because a single move changes the row or the column by exactly one, so $h$ drops by at most one per move and is zero at G; the shelf can only lengthen the real route. At S, $h=9$ while the true cost is 13.
+
+\begin{table}[t]
+\caption{Depot floor: effect of the heuristic}
+\label{tab:floor}
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Heuristic & Route cost (moves) & Cells expanded \\
+\midrule
+Manhattan distance & 13 & 40 \\
+$h=0$ (UCS) & 13 & 53 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Minimax and alpha--beta pruning on the matches game}
+Players alternately take 1 or 2 matches and whoever takes the last match wins. MAX (the robot) scores $+1$ for a win and $-1$ for a loss. Minimax assigns each position the largest value over the moves of MAX and the smallest over the moves of MIN. The implementation returns \texttt{max(values)} if MAX is to move and \texttt{min(values)} otherwise. For MAX to move, the values for $n=1,\dots,9$ are $[1,1,-1,1,1,-1,1,1,-1]$, so the player to move loses exactly when $n$ is a multiple of 3 (Table~\ref{tab:minimax}). The winning strategy is therefore to always leave the opponent a multiple of 3.
+
+\begin{table}[t]
+\caption{Minimax value and best move for MAX to move}
+\label{tab:minimax}
+\centering
+\small
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+$n$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
+\midrule
+value & +1 & +1 & $-1$ & +1 & +1 & $-1$ & +1 & +1 & $-1$ & +1 \\
+move & 1 & 2 & -- & 1 & 2 & -- & 1 & 2 & -- & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Alpha--beta pruning~\cite{knuth} returns the same values while skipping moves once $\alpha\ge\beta$, because the player choosing above that position already has an alternative at least as good and will never allow the game to reach it. Table~\ref{tab:ab} and Fig.~\ref{fig:search} show that the values agree while the number of visited positions drops from 28,656 to 5,407 (18.9\%) at $n=20$ and from 3,524,577 to 199,503 (5.7\%) at $n=30$. The saving grows with the size of the tree.
+
+\begin{table}[t]
+\caption{Positions visited: minimax versus alpha--beta}
+\label{tab:ab}
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & Value & Minimax & Alpha--beta & Ratio \\
+\midrule
+10 & +1 & 232 & 122 & 52.6\% \\
+20 & +1 & 28,656 & 5,407 & 18.9\% \\
+30 & $-1$ & 3,524,577 & 199,503 & 5.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig_search.png}
+\caption{Left: places expanded on the town map. Right: positions visited by minimax and alpha--beta (log scale).}
+\label{fig:search}
+\end{figure}
+
+\subsection{Monte Carlo tree search}
+Classic game programs stop the search early and score positions with a hand-made evaluation function. MCTS needs none: each iteration performs selection, expansion, a random simulation (playout) and backup, and finally plays the most-visited move~\cite{browne}. During selection it chooses the child with the largest UCB1 score~\cite{kocsis}
+\begin{equation}
+\mathrm{UCB1}=\frac{w_i}{n_i}+c\sqrt{\frac{\ln N}{n_i}},\qquad c=\sqrt2,
+\end{equation}
+where $w_i$ and $n_i$ are the wins and visits of child $i$ and $N$ is the parent's visit count. The first term exploits moves that look good and the second explores rarely tried ones. Test values: $\mathrm{ucb1}(3,4,10)=1.8230$ and $\mathrm{ucb1}(1,2,10)=2.0174$.
+
+From 7 matches with 300 iterations, MCTS visited ``take 1'' 285 times (robot's playout win rate 0.891) and ``take 2'' only 15 times (win rate 0.200), and it plays take 1, which agrees with the minimax best move (it leaves 6, a multiple of 3). The win rate is below 1 because playouts are random rather than perfect play. Without the exploration bonus, a good move that loses its first random playouts by bad luck would never be revisited.
+
+%==============================================================
+\section{Part 2: Learning from Data}
+Supervised learning has four ingredients: data, a model with adjustable parameters, a loss, and an optimizer. The aim is generalization to unseen data, so a test set is kept aside. In the delivery-time example the data are 10 training and 20 test deliveries generated as $4\,\text{min/km}\times\text{distance}+6$ plus Gaussian noise with $\sigma=2$ (Fig.~\ref{fig:data}); the robot does not know this rule.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/nb_cell31.png}
+\caption{Delivery data: 10 training and 20 test deliveries.}
+\label{fig:data}
+\end{figure}
+
+\subsection{Loss and gradient descent}
+The model is $\hat y=wx+b$ and the loss is the mean squared error (MSE)
+\begin{equation}
+\mathrm{MSE}=\frac1m\sum_{i=1}^{m}(\hat y_i-y_i)^2 ,
+\end{equation}
+with gradients $\partial L/\partial w=\frac2m\sum_i(\hat y_i-y_i)x_i$ and $\partial L/\partial b=\frac2m\sum_i(\hat y_i-y_i)$. Gradient descent updates $w\leftarrow w-\eta\,\partial L/\partial w$ and $b\leftarrow b-\eta\,\partial L/\partial b$. Starting from $w=b=0$ with $\eta=0.05$ and 1000 steps, the training MSE falls from 364.174 to 6.616 (10 steps), 2.652 (100 steps) and 2.314 (1000 steps) (Fig.~\ref{fig:loss}). The learned line, $w=3.471$ min/km and $b=7.561$ min, is identical to the exact least-squares solution from \texttt{np.polyfit}, and its test MSE is 2.938. The learned $w$ differs from the true 4 because only 10 noisy points are available: the line is the best fit to these points, noise included, rather than to the rule behind them.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/nb_cell39.png}
+\caption{Training MSE during gradient descent (log scale).}
+\label{fig:loss}
+\end{figure}
+
+\subsection{Overfitting}
+Fitting polynomials of degree 1, 3 and 9 to the same 10 points gives Table~\ref{tab:poly} and Fig.~\ref{fig:poly}. The training error falls as flexibility grows and reaches 0.00 at degree 9, which interpolates all points, but the test error is smallest for the line (2.94) and explodes to 48.95 for degree 9. Training error alone is therefore misleading: only data kept aside reveals overfitting. In practice model settings would be chosen on a validation set, and the test set used once at the end.
+
+\begin{table}[t]
+\caption{Polynomial fits to the 10 training deliveries}
+\label{tab:poly}
+\centering
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Degree & Training MSE & Test MSE \\
+\midrule
+1 & 2.31 & \textbf{2.94} \\
+3 & 1.54 & 4.81 \\
+9 & 0.00 & 48.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/nb_cell41.png}
+\caption{Polynomial fits of degree 1, 3 and 9 to the training deliveries.}
+\label{fig:poly}
+\end{figure}
+
+\subsection{Classification with $k$-nearest neighbors}
+To predict whether a delivery is late (1) or on time (0) from distance and traffic level, $k$-NN~\cite{cover} labels a new point with the majority label of its $k$ nearest training points; the implementation is \texttt{np.argsort(dist)[:k]} followed by \texttt{np.bincount(labels).argmax()}. The data have 40 training deliveries (17 on time, 23 late) and 40 test deliveries (23 on time, 17 late) (Fig.~\ref{fig:knn}). Table~\ref{tab:knn} shows that $k=1$ is perfect on training data but only 0.775 on test data, $k=15$ is best on test data (0.950), and $k=40$ uses the whole training set and so always predicts the majority class (late): its accuracy is $23/40=0.575$ on training data and $17/40=0.425$ on test data. Small $k$ overfits the noise, large $k$ underfits.
+
+\begin{table}[t]
+\caption{$k$-NN accuracy}
+\label{tab:knn}
+\centering
+\small
+\begin{tabular}{@{}rcc@{}}
+\toprule
+$k$ & Training accuracy & Test accuracy \\
+\midrule
+1 & 1.000 & 0.775 \\
+5 & 0.950 & 0.925 \\
+15 & 0.925 & \textbf{0.950} \\
+40 & 0.575 & 0.425 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\columnwidth]{figs/nb_cell47.png}
+\caption{Late and on-time deliveries by distance and traffic level (training set).}
+\label{fig:knn}
+\end{figure}
+
+\subsection{Unsupervised learning: $k$-means}
+Without labels, $k$-means~\cite{lloyd} alternates between assigning each point to its nearest center and moving each center to the mean of its group. On 90 addresses it stopped after 3 iterations with zone sizes $[30,30,30]$ and centers (km) $(5.10,1.37)$, $(1.10,1.00)$ and $(2.88,5.02)$ (Fig.~\ref{fig:kmeans}), close to the generating centers $(5,1.5)$, $(1,1)$ and $(3,5)$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\columnwidth]{figs/nb_cell49.png}
+\caption{Three delivery zones found by $k$-means (red crosses: centers).}
+\label{fig:kmeans}
+\end{figure}
+
+\subsection{Neural networks}
+The same four ingredients train every neural network. For a language model that predicts the next word, the data are large text collections (the previous words are the input and the actual next word is the label), the model is a multilayer network such as a transformer~\cite{vaswani}, the loss is the cross-entropy of the predicted next-word distribution, and the optimizer is a variant of gradient descent such as Adam~\cite{adam} with gradients computed by backpropagation~\cite{rumelhart}. Table~\ref{tab:types} classifies the four tasks of the robot.
+
+\begin{table}[t]
+\caption{Types of learning in the case study}
+\label{tab:types}
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Task & Type \\
+\midrule
+Delivery-time line & supervised regression \\
+Late-delivery classifier & supervised classification \\
+Delivery zones & unsupervised (clustering) \\
+Learning the way from rewards & reinforcement learning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================
+\section{Part 3: Probabilistic Reasoning for Decisions}
+Before leaving, the robot may put a rain cover on the parcel. The prior is $P(\text{rain})=0.2$; the sensor says ``rain'' with probability 0.8 when it will rain and 0.1 when it will stay dry; the utilities are $-1$ for covering, $0$ for no cover and dry weather, and $-10$ for no cover and rain. Fig.~\ref{fig:bayes} shows the Bayesian network.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\columnwidth]{figs/fig_bayes.png}
+\caption{Bayesian network: two sensor readings are conditionally independent given the weather.}
+\label{fig:bayes}
+\end{figure}
+
+\subsection{Bayes' rule}
+After a reading the belief is the posterior
+\begin{equation}
+P(\text{rain}\mid r)=\frac{P(r\mid\text{rain})P(\text{rain})}{P(r\mid\text{rain})P(\text{rain})+P(r\mid\text{dry})P(\text{dry})}.
+\end{equation}
+Table~\ref{tab:post} gives the results. After one ``rain'' reading the belief is only 0.667, not 0.8, because $P(\text{``rain''})=0.8\cdot0.2+0.1\cdot0.8=0.24$ and only $0.16$ of this comes from real rain: $0.8$ is $P(r\mid\text{rain})$, not $P(\text{rain}\mid r)$, and a low prior plus false alarms keeps the posterior lower. A second ``rain'' reading, using the first posterior as the new prior, raises it to 0.941; this is valid only if the readings are independent given the weather, as in Fig.~\ref{fig:bayes}.
+
+\begin{table}[t]
+\caption{Belief in rain}
+\label{tab:post}
+\centering
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Evidence & $P(\text{rain}\mid\cdot)$ \\
+\midrule
+none (prior) & 0.2000 \\
+one reading ``rain'' & 0.6667 \\
+one reading ``dry'' & 0.0526 \\
+two readings ``rain'' & 0.9412 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Maximum expected utility}
+The expected utility of action $a$ is $EU(a)=p\,U(a,\text{rain})+(1-p)\,U(a,\text{dry})$. Covering always gives $-1$ and not covering gives $-10p$, so they are equally good at $p=0.1$ (Fig.~\ref{fig:eu}, Table~\ref{tab:eu}). The robot covers with no reading ($p=0.2$, $EU=-1$ against $-2$), covers after a ``rain'' reading ($p=0.667$), and does not cover after a ``dry'' reading ($p=0.053$, $EU=-0.526$ against $-1$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/fig_eu.png}
+\caption{Expected utility of the two actions; the decision changes at $p=0.1$.}
+\label{fig:eu}
+\end{figure}
+
+\begin{table}[t]
+\caption{Expected utility and best action}
+\label{tab:eu}
+\centering
+\small
+\begin{tabular}{@{}cccl@{}}
+\toprule
+$P(\text{rain})$ & $EU$(cover) & $EU$(no cover) & Best \\
+\midrule
+0.00 & $-1.00$ & 0.00 & no cover \\
+0.05 & $-1.00$ & $-0.50$ & no cover \\
+0.10 & $-1.00$ & $-1.00$ & tie \\
+0.20 & $-1.00$ & $-2.00$ & cover \\
+0.50 & $-1.00$ & $-5.00$ & cover \\
+1.00 & $-1.00$ & $-10.00$ & cover \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Value of information}
+The value of information (VOI) of the sensor is the expected utility of deciding after the reading minus that of deciding now:
+\begin{equation}
+\mathrm{VOI}=\sum_{r}P(r)\max_a EU(a\mid r)-\max_a EU(a).
+\end{equation}
+At $P(\text{rain})=0.2$ the sensor is worth $0.24(-1)+0.76(-0.5263)+1=0.36$, and a perfect forecast is worth $0.8$. If reading the sensor cost $0.5$ the robot should not use it (net $-0.14$). The VOI is largest, 0.63, at $P(\text{rain})=0.1$ (Fig.~\ref{fig:voi}): exactly at the indifference point, where a reading is most likely to change the decision. Far from it (for example at 0.9) the robot would act the same whatever the reading, so the VOI is 0. The VOI is never negative because the robot can always ignore the reading.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/nb_cell68.png}
+\caption{Value of information of the sensor and of a perfect forecast as a function of the prior.}
+\label{fig:voi}
+\end{figure}
+
+%==============================================================
+\section{Part 4: Learning from Reward}
+Reinforcement learning (RL) is formalized as a Markov decision process with states, actions, transition probabilities, rewards and a discount $\gamma$~\cite{sutton}. The robot stands in a corridor of five cells (Fig.~\ref{fig:corridor}): entering the pad (left end) pays $+0.5$, entering the dock (right end) pays $+1$, either ends the episode, every other step pays 0, and $\gamma=0.9$. The return of an episode is $G_0=\sum_t\gamma^t r_t$. With $\gamma=0.9$ the return of ``left'' is $0.5$ and of ``right, right, right'' is $0.81$; with $\gamma=0.5$ they are $0.5$ and $0.25$, so a strong discount makes the near, smaller reward preferable.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig_corridor.png}
+\caption{The corridor MDP: pad ($+0.5$) at the left, dock ($+1$) at the right, start in cell 1.}
+\label{fig:corridor}
+\end{figure}
+
+\subsection{Value iteration (planning with a model)}
+Value iteration repeatedly applies the Bellman optimality equation~\cite{bellman}
+\begin{equation}
+V^*(s)=\max_a\sum_{s'}P(s'\mid s,a)\,[\,r+\gamma V^*(s')\,],
+\end{equation}
+computing each sweep from the values of the previous sweep. Information travels one cell per sweep (Table~\ref{tab:vi}, Fig.~\ref{fig:vi}): after sweep 1 only cells 1 and 3 see a reward, after sweep 2 cell 2 has $0.9$, and after sweep 3 cell 1 reaches $0.81$, the dock's reward discounted over three moves. The converged values are $V^*=(0.81,0.9,1.0)$ and $Q^*$ is given in Table~\ref{tab:qstar}. With $\gamma=0.5$ the robot goes left, to the pad, from cell 1 because the dock route is worth only $0.25<0.5$.
+
+\begin{table}[t]
+\caption{Value iteration, $V(1),V(2),V(3)$ after each sweep}
+\label{tab:vi}
+\centering
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Sweep & $\gamma=0.9$ & greedy & $\gamma=0.5$ & greedy \\
+\midrule
+1 & 0.5, 0, 1 & $\leftarrow\rightarrow\rightarrow$ & 0.5, 0, 1 & $\leftarrow\rightarrow\rightarrow$ \\
+2 & 0.5, 0.9, 1 & $\rightarrow\rightarrow\rightarrow$ & 0.5, 0.5, 1 & $\leftarrow\rightarrow\rightarrow$ \\
+3 & 0.81, 0.9, 1 & $\rightarrow\rightarrow\rightarrow$ & 0.5, 0.5, 1 & $\leftarrow\rightarrow\rightarrow$ \\
+4--5 & 0.81, 0.9, 1 & $\rightarrow\rightarrow\rightarrow$ & 0.5, 0.5, 1 & $\leftarrow\rightarrow\rightarrow$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/fig_vi.png}
+\caption{Values of cells 1--3 after each sweep of value iteration.}
+\label{fig:vi}
+\end{figure}
+
+\begin{table}[t]
+\caption{Optimal action values $Q^*$ ($\gamma=0.9$)}
+\label{tab:qstar}
+\centering
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Cell & left & right \\
+\midrule
+1 & 0.500 & \textbf{0.810} \\
+2 & 0.729 & \textbf{0.900} \\
+3 & 0.810 & \textbf{1.000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Q-learning (learning values from experience)}
+Without a model, Q-learning~\cite{watkins} updates, after each experienced step $(s,a,r,s')$,
+\begin{equation}
+Q(s,a)\leftarrow Q(s,a)+\alpha\,[\,r+\gamma\max_{a'}Q(s',a')-Q(s,a)\,],
+\end{equation}
+with target $r$ if the step ended the episode. With $\alpha=0.5$ and $\varepsilon$-greedy action selection for 500 episodes, the results are given in Table~\ref{tab:ql} and Fig.~\ref{fig:ql}. With $\varepsilon=0$ the robot never learns that the dock is better: all $Q$ values start at 0, a tie goes to ``left'', and ``left'' pays $0.5$, so ``left'' becomes strictly best and ``right'' is never tried. With $\varepsilon=0.1$ exploration was not enough in this run, while with $\varepsilon=0.3$ the learned $Q$ equals $Q^*$ and the mean return of the last 100 episodes is 0.723. Value iteration needed the model of the world; Q-learning needs only experience. The same exploration--exploitation trade-off underlies deep Q-networks for games~\cite{mnih}.
+
+\begin{table}[t]
+\caption{Q-learning in the corridor (500 episodes)}
+\label{tab:ql}
+\centering
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+$\varepsilon$ & Best actions, cells 1--3 & Mean return (last 100) \\
+\midrule
+0.0 & $\leftarrow\leftarrow\leftarrow$ & 0.500 \\
+0.1 & $\leftarrow\leftarrow\leftarrow$ & 0.496 \\
+0.3 & $\rightarrow\rightarrow\rightarrow$ & 0.723 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/fig_qlearn.png}
+\caption{Q-learning returns (25-episode moving mean) for three values of $\varepsilon$.}
+\label{fig:ql}
+\end{figure}
+
+\subsection{Policy gradient (learning the policy directly)}
+Every morning the robot picks route A (on time with probability 0.4) or route B (0.7) without knowing these numbers. The policy is a softmax over two logits $z$. Each update uses $K=8$ trips, computes the advantage $A_i=r_i-\bar r$ relative to the group mean, and updates
+\begin{equation}
+z\leftarrow z+\alpha\,\frac1K\sum_{i=1}^{K}A_i\,(e_{a_i}-\pi),
+\end{equation}
+which is REINFORCE~\cite{williams} with a group baseline; GRPO~\cite{shao}, used to train language models to reason, uses the same idea and additionally normalizes the advantages by the group's standard deviation. In a group of 8 trips with 6 on time the mean reward is 0.75, so an on-time trip has advantage $+0.25$ (pushing its route up) and a late trip $-0.75$ (pushing its route down). When all rewards in a group are equal every advantage is 0 and $z$ does not change; this happened in 2 of 100 groups. Over 100 updates $P(\text{route B})$ grows from 0.500 to 0.808 (10 updates), 0.936 (50) and 0.972 (100) (Fig.~\ref{fig:pg}), without any $V$ or $Q$ table.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/nb_cell91.png}
+\caption{Probability of choosing route B during policy-gradient learning.}
+\label{fig:pg}
+\end{figure}
+
+\begin{table}[t]
+\caption{Comparison of the three reinforcement-learning approaches}
+\label{tab:rl}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Method & Needs a model? & Learns \\
+\midrule
+Value iteration & yes & values $V$, then greedy \\
+Q-learning & no & values $Q(s,a)$, then greedy \\
+Policy gradient & no & the policy directly \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================
+\section{Discussion: from the Four Skills to Real Systems}
+Each method in this study is a small version of one used in real systems. A* and its variants power route planning in navigation software and game character path-finding~\cite{hart}; MCTS with learned networks was central to AlphaGo~\cite{silver}. Gradient descent trains almost all modern neural networks, including large language models~\cite{vaswani,adam}. Bayes' rule and expected utility underlie spam filtering and medical decision support, where a test result must be weighed against the base rate of a condition~\cite{russell}. Reinforcement learning trains game-playing agents, controls robots, and, through policy-gradient methods, fine-tunes language models~\cite{mnih,shao}.
+
+Four observations from the experiments generalize beyond the toy problems. First, a heuristic must never overestimate the remaining cost or A* loses optimality (Table~\ref{tab:astar}). Second, lower training error does not mean a better model (Table~\ref{tab:poly}). Third, a reliable-looking sensor can still give a modest posterior when the event is rare (Table~\ref{tab:post}); the value of information is highest where the decision is most uncertain. Fourth, an agent that never explores can be stuck in a worse policy forever (Table~\ref{tab:ql}). The skills also combine: a real delivery system could plan routes with search, predict travel times with learning, decide on precautions with expected utility, and improve its dispatching policy from feedback.
+
+\section{Conclusion}
+We implemented and tested 13 core components of search, learning, probabilistic reasoning and reinforcement learning, and explained the measured behavior of each. A* with an admissible heuristic found the optimal route while expanding fewer places than UCS; alpha--beta matched minimax with a fraction of the positions; a held-out test set exposed overfitting in a degree-9 model; Bayes' rule and MEU gave a principled cover decision and a quantified value of the sensor; and value iteration, Q-learning and a policy gradient solved reward-based problems with different assumptions about the knowledge of the world. All numbers come from made-up examples, so the conclusions concern the behavior of the methods, not any real delivery system. The complete, executable notebook is included with this report.
+
+%==============================================================
+\appendices
+\section{Test results and summary line}
+All 13 test cells print ``passed''. The final summary cell prints the following values (rounded to four decimals):
+\begin{lstlisting}
+astar_cost_expanded [10, 5]   ucs_expanded 8
+h_bad_cost 12
+minimax_1_to_9 [1,1,-1,1,1,-1,1,1,-1]
+ucb1_3_4_10 1.823
+mcts_visits_from_7 [285, 15]
+mse_example 1.3333
+gd_w_b [3.471, 7.5611]
+poly_test_mse [2.9384, 4.8147]
+knn_test_accuracy [0.775,0.925,0.95,0.425]
+posterior_rain_two [0.6667, 0.9412]
+eu_cover_nocover [-1.0, -2.0]
+voi_sensor_perfect [0.36, 0.8]
+return_001 0.81
+V_star_1_2_3 [0.81, 0.9, 1.0]
+q_update_example 0.36
+q_learning_eps03 [1,1,1,0.7227]
+pg_step_example [-0.125, 0.125]
+pg_pi_B_after_100 0.9724
+\end{lstlisting}
+
+\section{Key implementation lines}
+\begin{lstlisting}[language=Python]
+# TODO 1  A* priority
+g_new = g + length
+f_new = g_new + h[neighbor]
+# TODO 2  minimax
+return max(values) if max_to_move else min(values)
+# TODO 3  UCB1
+return wins/visits + c*math.sqrt(math.log(parent_visits)/visits)
+# TODO 4  MSE
+return np.mean((y_pred - y) ** 2)
+# TODO 5  gradient step
+w_new = w - lr*grad_w ; b_new = b - lr*grad_b
+# TODO 6  kNN
+nearest = np.argsort(dist)[:k]
+return int(np.bincount(y_train[nearest]).argmax())
+# TODO 7  Bayes
+return (pl_r*prior)/(pl_r*prior + pl_d*(1-prior))
+# TODO 8  MEU
+eu = {a: p_rain*u["rain"] + (1-p_rain)*u["dry"]
+      for a, u in utility.items()}
+return max(eu, key=eu.get), eu
+# TODO 9  value of information
+p_reading = p_if_rain*prior + p_if_dry*(1-prior)
+expected_after += p_reading*max(eu_after.values())
+# TODO 10 return
+return sum(gamma**t * r for t, r in enumerate(rewards))
+# TODO 11 value iteration
+V_new[s] = max(sum(p*(r + gamma*V[s2])
+               for p, s2, r in model[s][a]) for a in ACTIONS)
+# TODO 12 Q-learning
+target = r if done else r + gamma*np.max(Q[s_next])
+Q[s, a] = Q[s, a] + alpha*(target - Q[s, a])
+# TODO 13 policy gradient
+advantages = rewards - np.mean(rewards)
+return z + alpha*np.mean(advantages[:, None]*scores, axis=0)
+\end{lstlisting}
+
+\begin{thebibliography}{99}
+\bibitem{russell} S. Russell and P. Norvig, \emph{Artificial Intelligence: A Modern Approach}, 4th ed. Hoboken, NJ, USA: Pearson, 2020.
+\bibitem{hart} P. E. Hart, N. J. Nilsson, and B. Raphael, ``A formal basis for the heuristic determination of minimum cost paths,'' \emph{IEEE Trans. Syst. Sci. Cybern.}, vol. 4, no. 2, pp. 100--107, Jul. 1968.
+\bibitem{knuth} D. E. Knuth and R. W. Moore, ``An analysis of alpha-beta pruning,'' \emph{Artif. Intell.}, vol. 6, no. 4, pp. 293--326, 1975.
+\bibitem{kocsis} L. Kocsis and C. Szepesv\'ari, ``Bandit based Monte-Carlo planning,'' in \emph{Proc. Eur. Conf. Mach. Learn. (ECML)}, 2006, pp. 282--293.
+\bibitem{browne} C. B. Browne \emph{et al.}, ``A survey of Monte Carlo tree search methods,'' \emph{IEEE Trans. Comput. Intell. AI Games}, vol. 4, no. 1, pp. 1--43, Mar. 2012.
+\bibitem{silver} D. Silver \emph{et al.}, ``Mastering the game of Go with deep neural networks and tree search,'' \emph{Nature}, vol. 529, pp. 484--489, 2016.
+\bibitem{rumelhart} D. E. Rumelhart, G. E. Hinton, and R. J. Williams, ``Learning representations by back-propagating errors,'' \emph{Nature}, vol. 323, pp. 533--536, 1986.
+\bibitem{adam} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+\bibitem{vaswani} A. Vaswani \emph{et al.}, ``Attention is all you need,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017, pp. 5998--6008.
+\bibitem{cover} T. Cover and P. Hart, ``Nearest neighbor pattern classification,'' \emph{IEEE Trans. Inf. Theory}, vol. 13, no. 1, pp. 21--27, Jan. 1967.
+\bibitem{lloyd} S. P. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Inf. Theory}, vol. 28, no. 2, pp. 129--137, Mar. 1982.
+\bibitem{sutton} R. S. Sutton and A. G. Barto, \emph{Reinforcement Learning: An Introduction}, 2nd ed. Cambridge, MA, USA: MIT Press, 2018.
+\bibitem{bellman} R. Bellman, \emph{Dynamic Programming}. Princeton, NJ, USA: Princeton Univ. Press, 1957.
+\bibitem{watkins} C. J. C. H. Watkins and P. Dayan, ``Q-learning,'' \emph{Mach. Learn.}, vol. 8, nos. 3--4, pp. 279--292, 1992.
+\bibitem{mnih} V. Mnih \emph{et al.}, ``Human-level control through deep reinforcement learning,'' \emph{Nature}, vol. 518, pp. 529--533, 2015.
+\bibitem{williams} R. J. Williams, ``Simple statistical gradient-following algorithms for connectionist reinforcement learning,'' \emph{Mach. Learn.}, vol. 8, pp. 229--256, 1992.
+\bibitem{shao} Z. Shao \emph{et al.}, ``DeepSeekMath: Pushing the limits of mathematical reasoning in open language models,'' \emph{arXiv:2402.03300}, 2024.
+\end{thebibliography}
+
+\end{document}

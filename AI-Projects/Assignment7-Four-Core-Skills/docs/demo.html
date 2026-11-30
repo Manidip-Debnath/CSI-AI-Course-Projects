@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four core skills playground</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:700px;margin:0 auto;padding:16px;background:#fff;color:#111}
+h1{font-size:22px;border-bottom:4px solid #a8894e;padding-bottom:8px}
+h2{font-size:17px;margin-top:30px}
+label{display:block;margin:8px 0;font-size:14px}
+input[type=range]{width:260px;vertical-align:middle}
+canvas{width:100%;border:1px solid #ddd;border-radius:6px}
+button,select{font-size:14px;border-radius:6px;padding:7px 12px;margin-right:8px}
+button{background:#111;color:#fff;border:0;cursor:pointer}
+button:disabled{background:#bbb;cursor:default}
+.out{font-size:15px;margin:8px 0}
+.note{font-size:12px;color:#555}
+</style></head><body>
+<h1>Four core skills playground</h1>
+<p class="note">A JavaScript copy of the assignment's four small worlds and rules. It uses the browser's own random numbers, so results differ from run to run and from the notebook.</p>
+
+<h2>1. Search: A* on the depot floor</h2>
+<p class="note">Click cells to add or remove shelves. Sand cells were expanded, blue is the route.</p>
+<label>heuristic <select id="heur"><option value="m">Manhattan distance</option><option value="z">h = 0 (uniform-cost)</option></select></label>
+<canvas id="floor" width="700" height="420"></canvas>
+<div class="out" id="floorout"></div>
+
+<h2>2. Game: the matches game against tree search</h2>
+<p class="note">Take 1 or 2. Whoever takes the last match wins. The computer picks the move its random games visited most.</p>
+<label>matches <select id="n"><option>7</option><option>10</option><option selected>13</option><option>16</option></select>
+computer's iterations <select id="its"><option>30</option><option selected>300</option><option>3000</option></select></label>
+<button id="new">New game</button><button id="t1">Take 1</button><button id="t2">Take 2</button>
+<div class="out" id="gameout">Press new game. You move first.</div>
+
+<h2>3. Uncertainty: is the rain sensor worth reading?</h2>
+<label>P(rain) <input type="range" id="p" min="0" max="1" step="0.01" value="0.2"> <span id="pv"></span></label>
+<label>cost of reading <input type="range" id="cost" min="0" max="0.8" step="0.01" value="0"> <span id="costv"></span></label>
+<div class="out" id="rainout"></div>
+
+<h2>4. Reward: Q-learning in the corridor</h2>
+<label>exploration &epsilon; <input type="range" id="eps" min="0" max="1" step="0.05" value="0.3"> <span id="epsv"></span></label>
+<label>episodes <input type="range" id="eps_n" min="50" max="2000" step="50" value="500"> <span id="eps_nv"></span></label>
+<button id="learn">Train 200 robots</button>
+<canvas id="q" width="700" height="220"></canvas>
+<div class="out" id="qout">The pad on the left pays 0.5, the dock on the right pays 1.</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// ---- A*
+const ROWS=6, COLS=10, S=[2,0], G=[2,9];
+let walls=new Set(["0,6","1,6","2,6","3,6"]);
+function astar(){const key=c=>c[0]+","+c[1], h=c=>$("heur").value==="m"?Math.abs(c[0]-G[0])+Math.abs(c[1]-G[1]):0;
+  let front=[[h(S),0,S,[S]]], best={[key(S)]:0}, expanded=[];
+  while(front.length){front.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2][0]-b[2][0]||a[2][1]-b[2][1]);
+    const [f,g,c,route]=front.shift(); if(g>best[key(c)]) continue; expanded.push(c);
+    if(key(c)===key(G)) return {route,cost:g,expanded};
+    for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const n=[c[0]+dr,c[1]+dc];
+      if(n[0]<0||n[0]>=ROWS||n[1]<0||n[1]>=COLS||walls.has(key(n))) continue;
+      if(g+1<(best[key(n)]??1e9)){best[key(n)]=g+1; front.push([g+1+h(n),g+1,n,[...route,n]]);}}}
+  return {route:null,expanded};}
+function drawFloor(){const x=$("floor").getContext("2d"), r=astar();
+  const paint=(c,colour)=>{x.fillStyle=colour; x.fillRect(c[1]*70+1,c[0]*70+1,68,68);};
+  for(let i=0;i<ROWS;i++) for(let j=0;j<COLS;j++) paint([i,j],walls.has(i+","+j)?"#111":"#f1f1f1");
+  r.expanded.forEach(c=>paint(c,"#e0cc99")); (r.route||[]).forEach(c=>paint(c,"#2f6db5"));
+  x.font="bold 28px Arial"; x.fillStyle="#fff";
+  for(const [t,c] of [["S",S],["G",G]]){paint(c,"#3d8a5f"); x.fillStyle="#fff"; x.fillText(t,c[1]*70+25,c[0]*70+45);}
+  $("floorout").textContent=r.route?`Route: ${r.cost} moves. Cells expanded: ${r.expanded.length}.`:`No route. Cells expanded: ${r.expanded.length}.`;}
+$("floor").onclick=e=>{const b=$("floor").getBoundingClientRect();
+  const c=[Math.floor((e.clientY-b.top)/b.height*ROWS),Math.floor((e.clientX-b.left)/b.width*COLS)], k=c.join(",");
+  if(k===S.join(",")||k===G.join(",")) return; walls.has(k)?walls.delete(k):walls.add(k); drawFloor();};
+$("heur").onchange=drawFloor;
+// ---- matches and MCTS, as in the notebook
+const moves=n=>[1,2].filter(k=>k<=n);
+function mcts(n,its){const node=(n,parent,move)=>({n,parent,move,kids:[],untried:moves(n),w:0,v:0});
+  const root=node(n);
+  for(let i=0;i<its;i++){let x=root;
+    while(!x.untried.length&&x.kids.length){let best=null,score=-1;
+      for(const c of x.kids){const s=c.w/c.v+Math.SQRT2*Math.sqrt(Math.log(x.v)/c.v); if(s>score){score=s;best=c;}} x=best;}
+    if(x.untried.length){const k=x.untried.shift(); x.kids.push(node(x.n-k,x,k)); x=x.kids[x.kids.length-1];}
+    let left=x.n, win=true;
+    while(left>0){const m=moves(left); left-=m[Math.floor(Math.random()*m.length)]; win=!win;}
+    while(x){x.v++; x.w+=win?1:0; win=!win; x=x.parent;}}
+  return root.kids;}
+let left=0, history="";
+function show(text){$("gameout").textContent=text; $("t1").disabled=left<1; $("t2").disabled=left<2;}
+$("new").onclick=()=>{left=+$("n").value; history=""; show(`${left} matches. Your move.`);};
+function take(k){left-=k; if(!left) return show(`You took ${k} and the last match. You win.`);
+  const kids=mcts(left,+$("its").value), best=kids.reduce((a,b)=>b.v>a.v?b:a);
+  const winning=left%3, stats=kids.map(c=>`take ${c.move}: ${c.v} visits`).join(", ");
+  left-=best.move;
+  const verdict=winning?(best.move===winning?"That was the winning move.":"It missed the winning move."):"No move could win from there.";
+  show(`You took ${k}. Computer took ${best.move} (${stats}). ${verdict} ${left?left+" left. Your move.":"Computer wins."}`);}
+$("t1").onclick=()=>take(1); $("t2").onclick=()=>take(2); show($("gameout").textContent);
+// ---- rain
+const post=(p,a,b)=>a*p/(a*p+b*(1-p));
+const act=p=>-10*p>-1?["no cover",-10*p]:["cover",-1];
+function voi(p){let t=0; for(const [a,b] of [[0.8,0.1],[0.2,0.9]]){const pr=a*p+b*(1-p); if(pr>0) t+=pr*act(post(p,a,b))[1];} return t-act(p)[1];}
+function rain(){const p=+$("p").value, c=+$("cost").value, v=voi(p); $("pv").textContent=p.toFixed(2); $("costv").textContent=c.toFixed(2);
+  const lines=[`Without a reading: ${act(p)[0]}.`];
+  if(p>0&&p<1) lines.push(`After "rain" (belief ${post(p,0.8,0.1).toFixed(3)}): ${act(post(p,0.8,0.1))[0]}. After "dry" (belief ${post(p,0.2,0.9).toFixed(3)}): ${act(post(p,0.2,0.9))[0]}.`);
+  lines.push(`Value of the sensor: ${Math.max(v,0).toFixed(3)}. ${v-c>1e-9?"Worth reading.":"Not worth reading."}`);
+  $("rainout").textContent=lines.join(" ");}
+$("p").oninput=rain; $("cost").oninput=rain;
+// ---- Q-learning
+function train(eps,episodes){const Q=[0,1,2,3,4].map(()=>[0,0]), at=[];
+  for(let e=1;e<=episodes;e++){let s=1;
+    for(let t=0;t<50;t++){const a=Math.random()<eps?(Math.random()<0.5?0:1):(Q[s][1]>Q[s][0]?1:0);
+      const n=a?s+1:s-1, r=n===0?0.5:n===4?1:0, done=n===0||n===4;
+      Q[s][a]+=0.5*((done?r:r+0.9*Math.max(...Q[n]))-Q[s][a]); s=n; if(done) break;}
+    if(e%Math.max(1,Math.floor(episodes/100))===0) at.push([e,[1,2,3].every(i=>Q[i][1]>Q[i][0])?1:0]);}
+  return at;}
+$("learn").onclick=()=>{const eps=+$("eps").value, n=+$("eps_n").value, runs=[];
+  for(let i=0;i<200;i++) runs.push(train(eps,n));
+  const share=runs[0].map((_,j)=>[runs[0][j][0],runs.reduce((t,r)=>t+r[j][1],0)/200]);
+  const x=$("q").getContext("2d"); x.clearRect(0,0,700,220); x.strokeStyle="#999"; x.lineWidth=1;
+  x.beginPath(); x.moveTo(45,10); x.lineTo(45,190); x.lineTo(690,190); x.stroke();
+  x.fillStyle="#555"; x.font="12px Arial"; x.fillText("100%",10,15); x.fillText("0%",20,192); x.fillText(`episodes (0 to ${n})`,310,212);
+  x.strokeStyle="#a8894e"; x.lineWidth=2.5; x.beginPath(); x.moveTo(45,190);
+  share.forEach(([e,v])=>x.lineTo(45+e/n*645,190-v*180)); x.stroke();
+  $("qout").textContent=`${(100*share[share.length-1][1]).toFixed(1)}% of the 200 robots now head for the dock from every cell.`;};
+const labels=()=>{$("epsv").textContent=(+$("eps").value).toFixed(2); $("eps_nv").textContent=$("eps_n").value;};
+$("eps").oninput=labels; $("eps_n").oninput=labels;
+drawFloor(); rain(); labels();
+</script>
+</body></html>
