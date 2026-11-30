@@ -1,4 +1,4 @@
-![Training an MLP for Nonlinear Binary Classification, Oakland University student project](AI-Projects/Assignment1-MLP-Nonlinear-Classification/assets/banner.png)
+![Training an MLP for Nonlinear Binary Classification, Oakland University student project](AI-Projects/Assignment1-MLP-Nonlinear-Classification/assets/banner.gif)
 
 # AI Course Projects
 
@@ -24,19 +24,19 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 
 ## See it
 
-![Boundary forming during training](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/training.gif)
+![Boundary forming during training](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/anim/training_64.gif)
 
-*The animation shows a small network (two layers of 8 units), not the submitted 64-unit one.*
+*A fresh training run of the submitted 64-64 architecture on an 80/20 split; not the saved submitted weights.*
 
-![Behaviour outside the training data](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/04_outside_data.png)
+![Behaviour outside the training data](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/anim/04_outside_data.gif)
 
-![Interactive demo](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/demo_playground.png)
+![Interactive demo](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/anim/demo_playground.gif)
 
 ## When the model should say "don't know"
 
 Skipping the rows where ten networks disagree raised accuracy on the answered rows from 95.2% to 96.3%, while still answering 97.2% of them. Far from the data, disagreement is not enough: 87% of far-away grid points still got a unanimous answer, so the demo also greys out far areas.
 
-![Where the model should not answer](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/11_dont_know.png)
+![Where the model should not answer](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/anim/11_dont_know.gif)
 
 ## Assignment 1 at a glance
 

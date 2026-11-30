@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.png" alt="Oakland University student project banner" width="100%"></p>
+<p align="center"><img src="assets/banner.gif" alt="Oakland University student project banner" width="100%"></p>
 
 # Training an MLP for Nonlinear Binary Classification
 
@@ -10,9 +10,9 @@ A PyTorch network separates two classes that a straight line cannot. The submiss
 
 ![Assignment 1 at a glance](assets/glance.svg)
 
-![Boundary forming during training](figures/training.gif)
+![A 64-64 network learning the data](figures/anim/training_64.gif)
 
-*The boundary forming during training (a small 8-unit network, not the submitted one).*
+*A fresh training run of the submitted 64-64 architecture on an 80/20 split; not the saved submitted weights.*
 
 **Jump to:** [Demo](docs/demo.html) | [Summary](docs/SUMMARY.md) | [Slides](docs/A1_slides.pdf) | [Report](docs/A1_extension_report.pdf) | [Notebook](notebooks/A1_extensions.ipynb)
 
@@ -25,7 +25,7 @@ A PyTorch network separates two classes that a straight line cannot. The submiss
 AI assistance (Claude) was used to build the extension.
 
 ## Pipeline
-<p align="center"><img src="assets/pipeline.png" alt="Pipeline diagram" width="100%"></p>
+<p align="center"><img src="figures/anim/pipeline.gif" alt="Pipeline diagram" width="100%"></p>
 
 ## Interactive demo
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs no server or internet connection.
@@ -34,7 +34,7 @@ Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs n
 - **Compare and replay:** train two networks side by side, replay training epoch by epoch and see what each first-layer unit responds to.
 - **Train it yourself:** change layers, units, activation and learning rate, and watch the boundary form on synthetic points, your own clicks or your own CSV.
 
-<p align="center"><img src="figures/demo_playground.png" alt="Demo playground" width="80%"></p>
+<p align="center"><img src="figures/anim/demo_playground.gif" alt="Demo playground" width="80%"></p>
 
 ## Reproducing the submission
 | Measure | Submitted report | Rerun of the submitted cells |
@@ -55,16 +55,16 @@ The AUC differs slightly because the submission approximated it with 200 thresho
 | Two layers of 64 are comfortably enough | Holds, and much less is needed: 8 units reach 95.6% |
 | Keeping the best epoch adds about one point | The chosen score is optimistic: 96.3% on validation, 95.4% on untouched data |
 
-![Baselines](figures/01_baselines.png)
+![Baselines](figures/anim/01_baselines.gif)
 
-![Standardisation](figures/02_scaling.png)
+![Standardisation](figures/anim/02_scaling.gif)
 
-![Network size](figures/03_sizes.png)
+![Network size](figures/anim/03_sizes.gif)
 
 ## Outside the training data
 The dashed box is the range of the training data. Colours far outside it are extrapolation.
 
-![Behaviour outside the data](figures/04_outside_data.png)
+![Behaviour outside the data](figures/anim/04_outside_data.gif)
 
 ## More results
 - Five-fold cross-validation: 95.6% (std. dev. 0.8%).
@@ -74,7 +74,7 @@ The dashed box is the range of the training data. Colours far outside it are ext
 - At (-8, 0.5), far outside the data, the reproduced model says class 0; 17 of 20 seeds agree.
 - Tanh does as well as ReLU; with no activation the network is only a linear model.
 
-![Reliability of the probabilities](figures/05_reliability.png)
+![Reliability of the probabilities](figures/anim/05_reliability.gif)
 
 ## Follow-up experiments
 | Question | Result |
@@ -85,13 +85,13 @@ The dashed box is the range of the training data. Colours far outside it are ext
 | What if training labels are wrong? | Little change: 95.5% with none flipped, 95.3% with 30% flipped at random (last epoch, clean rows) |
 | How small can it be? | Single runs with 2, 4 and 8 units reach 96.0% to 97.0%, but over 10 seeds 2 units averaged only 86.0% |
 
-![Disagreement between networks](figures/06_disagreement.png)
+![Disagreement between networks](figures/anim/06_disagreement.gif)
 
 ![Boundary forming during training](figures/training.gif)
 
 *The animation shows a small network (two layers of 8 units), not the submitted 64-unit one.*
 
-Other plots: [calibration](figures/07_calibration.png), [models](figures/08_models.png), [label noise](figures/09_label_noise.png), [small networks](figures/10_small_networks.png). Code: [`src/more_experiments.py`](src/more_experiments.py).
+Other plots: [calibration](figures/anim/07_calibration.gif), [models](figures/anim/08_models.gif), [label noise](figures/anim/09_label_noise.gif), [small networks](figures/anim/10_small_networks.gif). Code: [`src/more_experiments.py`](src/more_experiments.py).
 
 ## When to say "don't know"
 Ten networks, five held-out test splits of 600 rows each.
@@ -105,7 +105,7 @@ Ten networks, five held-out test splits of 600 rows each.
 
 Disagreement picks out rows that are likely to be wrong. The distance rule does not improve accuracy on data like the training data; it is a guard for unfamiliar inputs, where there are no labels to measure it. It matters because 87% of far-away grid points get the same answer from all ten networks.
 
-![Where the model says it does not know](figures/11_dont_know.png)
+![Where the model says it does not know](figures/anim/11_dont_know.gif)
 
 ## Limitations
 - One synthetic two-feature dataset; nothing here shows how the method does elsewhere.
@@ -121,6 +121,7 @@ python src/experiments.py
 python src/more_experiments.py
 python src/abstain.py
 python src/make_figures.py
+python src/animate.py
 python src/make_demo.py
 python src/make_docs.py
 pytest -q tests
