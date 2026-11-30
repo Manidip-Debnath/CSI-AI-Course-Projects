@@ -10,6 +10,28 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 |---|---|
 | [Assignment 1: MLP for nonlinear classification](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
 
+## Assignment 1: what I claimed and what testing showed
+
+| Claim in the submission | What the checks show |
+|---|---|
+| A linear model reaches about 77% | Holds roughly: 77.0% for a linear network |
+| Without standardisation, training is slower and less accurate | Not on this data: 96.0% either way |
+| The ring encloses class 0 and the boundary is closed | Not correct: the class 0 region stays open on the left |
+| Two layers of 64 are comfortably enough | Holds, and much less is needed |
+| Keeping the best epoch adds about one point | The chosen score is optimistic |
+
+[Project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
+
+## See it
+
+![Boundary forming during training](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/training.gif)
+
+*The animation shows a small network (two layers of 8 units), not the submitted 64-unit one.*
+
+![Behaviour outside the training data](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/04_outside_data.png)
+
+![Interactive demo](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/demo_playground.png)
+
 ## Assignment 1 at a glance
 
 | Measure (rerun of the submitted cells) | Value |
@@ -17,9 +39,8 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | Validation accuracy | 95.50% |
 | AUC | 0.9748 |
 | Five-fold cross-validation | 95.6% (std. dev. 0.8%) |
-| Linear network, 10 seeds | 77.0% |
 
-The test set has no labels, so test accuracy is unknown. The data is one synthetic two-feature set.
+The test set has no labels, so test accuracy is unknown.
 
 ## Where things are
 
@@ -32,7 +53,6 @@ The test set has no labels, so test accuracy is unknown. The data is one synthet
 | Extension report | [report](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_extension_report.pdf) |
 | Slides | [PowerPoint](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_slides.pptx), [PDF](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/A1_slides.pdf) |
 | Outputs | [predictions](AI-Projects/Assignment1-MLP-Nonlinear-Classification/submission/assignment1_manidipdeb_predictions.csv), [figures/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/figures/), [results/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/results/) |
-| Banner and logos | [assets/](AI-Projects/Assignment1-MLP-Nonlinear-Classification/assets/) |
 | Interactive demo (download, then open) | [demo.html](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/demo.html) |
 
 ## Run
@@ -42,7 +62,8 @@ From the Assignment 1 folder, with the course data in `data/` (it is not stored 
 ```bash
 pip install -r requirements.txt
 python src/experiments.py
+python src/more_experiments.py
 pytest -q tests
 ```
 
-Each project keeps the submitted files in its own `submission/` folder. Everything outside it was added later, with AI assistance (Claude).
+Everything outside `submission/` was added later, with AI assistance (Claude).
