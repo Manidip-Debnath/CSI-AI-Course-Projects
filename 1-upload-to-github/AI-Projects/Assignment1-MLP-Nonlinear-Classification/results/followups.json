@@ -1,0 +1,40 @@
+{
+  "members": 10,
+  "splits": 5,
+  "selective": {
+    "one network's confidence": {
+      "0.99": 0.9556,
+      "0.97": 0.9629,
+      "0.95": 0.9681,
+      "0.9": 0.9737
+    },
+    "ensemble disagreement": {
+      "0.99": 0.9562,
+      "0.97": 0.9625,
+      "0.95": 0.9625,
+      "0.9": 0.9626
+    },
+    "ensemble average confidence": {
+      "0.99": 0.9562,
+      "0.97": 0.9639,
+      "0.95": 0.9684,
+      "0.9": 0.9737
+    }
+  },
+  "boundary": {
+    "raw": {
+      "best_mean": 0.9596666544675827,
+      "best_sd": 0.008264637377760101,
+      "closed_runs": 3,
+      "class0_at_minus8_runs": 17,
+      "runs": 20
+    },
+    "radius": {
+      "best_mean": 0.960249987244606,
+      "best_sd": 0.008241165227162667,
+      "closed_runs": 8,
+      "class0_at_minus8_runs": 14,
+      "runs": 20
+    }
+  }
+}
