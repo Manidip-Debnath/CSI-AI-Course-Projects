@@ -14,6 +14,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | [Assignment 4: deciding under uncertainty](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | Expected utility, Bayes' rule, value of information, cost-based thresholds and risk, with claim checks and a playground |
 | [Assignment 5: MDPs and reinforcement learning](AI-Projects/Assignment5-MDP-Reinforcement-Learning/) | Value iteration, TD(0) and Q-learning on a slippery ledge, with claim checks, a shared-seed finding and a playground |
 | [Assignment 6: policy gradients](AI-Projects/Assignment6-Policy-Gradients/) | REINFORCE on a two-armed bandit and CartPole with three action weightings, checked over many seeds, with a playground |
+| [Assignment 7: four core skills of AI](AI-Projects/Assignment7-Four-Core-Skills/) | Search, learning from data, decisions under uncertainty and reinforcement learning on a delivery robot, checked over many seeds, with a playground |
 
 ## Assignment 2: a GPT from scratch
 
@@ -55,6 +56,14 @@ The submitted ranking holds over 50 seeds: learned baseline 476, reward-to-go 27
 
 [Project page](AI-Projects/Assignment6-Policy-Gradients/) | [One-page summary](AI-Projects/Assignment6-Policy-Gradients/docs/SUMMARY.md)
 
+## Assignment 7: four core skills of AI
+
+![A* and uniform-cost search crossing the depot floor](AI-Projects/Assignment7-Four-Core-Skills/figures/anim/astar_floor.gif)
+
+The 13 submitted tests pass again with the same results. Some single-run statements depend on chance or on ordering: Q-learning with epsilon 0.3 finds the best actions in 83% of 2,000 seeds.
+
+[Project page](AI-Projects/Assignment7-Four-Core-Skills/) | [One-page summary](AI-Projects/Assignment7-Four-Core-Skills/docs/SUMMARY.md)
+
 ## Scoreboard: what testing showed
 
 | Project | Claim or question | Result | Verdict |
@@ -83,8 +92,11 @@ The submitted ranking holds over 50 seeds: learned baseline 476, reward-to-go 27
 | 6 | Learned baseline beats reward-to-go, which beats total return | 50 seeds: 476, 278, 77 | Holds |
 | 6 | With the total return no seed exceeds 107 steps | 18% of 50 seeds do; the best reaches 268 | True for 5 seeds only |
 | 6 | The best constant baseline is the expected reward | 0.42 against 0.58 when one arm is chosen 90% of the time | Only at 50/50 |
+| 7 | Q-learning with epsilon 0.3 finds the best actions | 83% of 2,000 seeds; epsilon 0.5: 100% | Usually |
+| 7 | The Manhattan heuristic expands 40 depot cells | 25 to 40, depending on how ties are broken | Depends on tie order |
+| 7 | Tree search picks the winning move | 100% at 7 matches, 52% at 16, with 300 iterations | Larger games need more |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [slippery ledge playground (download, then open)](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/demo.html) | [policy gradient playground (download, then open)](AI-Projects/Assignment6-Policy-Gradients/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [slippery ledge playground (download, then open)](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/demo.html) | [policy gradient playground (download, then open)](AI-Projects/Assignment6-Policy-Gradients/docs/demo.html) | [four skills playground (download, then open)](AI-Projects/Assignment7-Four-Core-Skills/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 
