@@ -13,6 +13,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 | [Assignment 3: search and game-tree search](AI-Projects/Assignment3-Search-and-Games/) | A* route finding, minimax, alpha-beta and Monte Carlo tree search, with claim checks and a playground |
 | [Assignment 4: deciding under uncertainty](AI-Projects/Assignment4-Decision-Under-Uncertainty/) | Expected utility, Bayes' rule, value of information, cost-based thresholds and risk, with claim checks and a playground |
 | [Assignment 5: MDPs and reinforcement learning](AI-Projects/Assignment5-MDP-Reinforcement-Learning/) | Value iteration, TD(0) and Q-learning on a slippery ledge, with claim checks, a shared-seed finding and a playground |
+| [Assignment 6: policy gradients](AI-Projects/Assignment6-Policy-Gradients/) | REINFORCE on a two-armed bandit and CartPole with three action weightings, checked over many seeds, with a playground |
 
 ## Assignment 2: a GPT from scratch
 
@@ -46,6 +47,14 @@ The submitted functions are correct and the numbers reproduce. In the TD(0) cell
 
 [Project page](AI-Projects/Assignment5-MDP-Reinforcement-Learning/) | [One-page summary](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/SUMMARY.md)
 
+## Assignment 6: policy gradients
+
+![Three trained policies balancing the pole](AI-Projects/Assignment6-Policy-Gradients/figures/anim/balance.gif)
+
+The submitted ranking holds over 50 seeds: learned baseline 476, reward-to-go 278, total return 77 (mean episode length at the end of training). Some statements drawn from five seeds are too strong.
+
+[Project page](AI-Projects/Assignment6-Policy-Gradients/) | [One-page summary](AI-Projects/Assignment6-Policy-Gradients/docs/SUMMARY.md)
+
 ## Scoreboard: what testing showed
 
 | Project | Claim or question | Result | Verdict |
@@ -71,8 +80,11 @@ The submitted functions are correct and the numbers reproduce. In the TD(0) cell
 | 5 | TD(0) evaluates the random policy in the specified world | With equal seeds only one move slips: value -0.628 instead of -0.595 | Seeding problem |
 | 5 | Q-learning and SARSA show no reliable difference (6 seeds) | 200 seeds: Q-learning ahead by 0.004 in training return | Small difference |
 | 5 | Q-learning finds a policy worth 0.5416 or more | 98.5% of 200 runs | Usually |
+| 6 | Learned baseline beats reward-to-go, which beats total return | 50 seeds: 476, 278, 77 | Holds |
+| 6 | With the total return no seed exceeds 107 steps | 18% of 50 seeds do; the best reaches 268 | True for 5 seeds only |
+| 6 | The best constant baseline is the expected reward | 0.42 against 0.58 when one arm is chosen 90% of the time | Only at 50/50 |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [slippery ledge playground (download, then open)](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [decision playground (download, then open)](AI-Projects/Assignment4-Decision-Under-Uncertainty/docs/demo.html) | [slippery ledge playground (download, then open)](AI-Projects/Assignment5-MDP-Reinforcement-Learning/docs/demo.html) | [policy gradient playground (download, then open)](AI-Projects/Assignment6-Policy-Gradients/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 
