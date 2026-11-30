@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 360" width="1000" height="360" role="img" aria-label="Assignment 1 at a glance: validation accuracy 95.50 percent, AUC 0.9748, five-fold 95.6 percent, 1500 of 1500 predictions reproduced">
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#fff}.g{fill:#c9a96a}.m{fill:#a8a8a8}.card{animation:up .8s ease-out both}.flow{stroke:#c9a96a;stroke-width:1.2;stroke-dasharray:6 8;fill:none;animation:run 1.2s linear infinite;opacity:.55}.node{fill:#c9a96a;animation:pulse 2.4s ease-in-out infinite}@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes run{to{stroke-dashoffset:-28}}@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1000" height="360" rx="16" fill="#111"/>
+<text x="40" y="46" font-size="26" font-weight="bold">Assignment 1 at a glance</text>
+<text x="40" y="72" font-size="15" class="m">A small neural network separates what a straight line cannot</text>
+<path class="flow" d="M190 130L390 100M190 130L390 130M190 130L390 160M190 130L390 190M190 130L390 220M190 190L390 100M190 190L390 130M190 190L390 160M190 190L390 190M190 190L390 220M390 100L610 100M390 100L610 130M390 100L610 160M390 100L610 190M390 100L610 220M390 130L610 100M390 130L610 130M390 130L610 160M390 130L610 190M390 130L610 220M390 160L610 100M390 160L610 130M390 160L610 160M390 160L610 190M390 160L610 220M390 190L610 100M390 190L610 130M390 190L610 160M390 190L610 190M390 190L610 220M390 220L610 100M390 220L610 130M390 220L610 160M390 220L610 190M390 220L610 220M610 100L810 160M610 130L810 160M610 160L810 160M610 190L810 160M610 220L810 160"/>
+<circle class="node" style="animation-delay:0.0s" cx="190" cy="130" r="8"/>
+<circle class="node" style="animation-delay:0.0s" cx="190" cy="190" r="8"/>
+<circle class="node" style="animation-delay:0.4s" cx="390" cy="100" r="8"/>
+<circle class="node" style="animation-delay:0.4s" cx="390" cy="130" r="8"/>
+<circle class="node" style="animation-delay:0.4s" cx="390" cy="160" r="8"/>
+<circle class="node" style="animation-delay:0.4s" cx="390" cy="190" r="8"/>
+<circle class="node" style="animation-delay:0.4s" cx="390" cy="220" r="8"/>
+<circle class="node" style="animation-delay:0.8s" cx="610" cy="100" r="8"/>
+<circle class="node" style="animation-delay:0.8s" cx="610" cy="130" r="8"/>
+<circle class="node" style="animation-delay:0.8s" cx="610" cy="160" r="8"/>
+<circle class="node" style="animation-delay:0.8s" cx="610" cy="190" r="8"/>
+<circle class="node" style="animation-delay:0.8s" cx="610" cy="220" r="8"/>
+<circle class="node" style="animation-delay:1.2s" cx="810" cy="160" r="8"/>
+<text x="170" y="165" font-size="14" text-anchor="end" class="m">x1, x2</text>
+<text x="390" y="244" font-size="14" text-anchor="middle" class="m">64 ReLU</text>
+<text x="610" y="244" font-size="14" text-anchor="middle" class="m">64 ReLU</text>
+<text x="830" y="165" font-size="14" text-anchor="start" class="m">P(class 1)</text>
+<g class="card" style="animation-delay:0.2s"><rect x="40" y="264" width="218" height="76" rx="10" fill="#1d1d1d" stroke="#887149"/><text x="149" y="302" font-size="30" font-weight="bold" text-anchor="middle" class="g">95.50%</text><text x="149" y="326" font-size="13" text-anchor="middle">validation accuracy</text></g>
+<g class="card" style="animation-delay:0.45s"><rect x="273" y="264" width="218" height="76" rx="10" fill="#1d1d1d" stroke="#887149"/><text x="382" y="302" font-size="30" font-weight="bold" text-anchor="middle" class="g">0.9748</text><text x="382" y="326" font-size="13" text-anchor="middle">AUC</text></g>
+<g class="card" style="animation-delay:0.7s"><rect x="506" y="264" width="218" height="76" rx="10" fill="#1d1d1d" stroke="#887149"/><text x="615" y="302" font-size="30" font-weight="bold" text-anchor="middle" class="g">95.6%</text><text x="615" y="326" font-size="13" text-anchor="middle">five-fold cross-validation</text></g>
+<g class="card" style="animation-delay:0.95s"><rect x="739" y="264" width="218" height="76" rx="10" fill="#1d1d1d" stroke="#887149"/><text x="848" y="302" font-size="30" font-weight="bold" text-anchor="middle" class="g">1500/1500</text><text x="848" y="326" font-size="13" text-anchor="middle">predictions reproduced</text></g>
+</svg>
