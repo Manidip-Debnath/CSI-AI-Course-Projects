@@ -146,6 +146,10 @@ AI assistance (Claude) was used to build the extension.
 {md(BT)}
 
 ## Playground
+{img('demo', 'The playground in use: route search, then a game of tic-tac-toe')}
+
+*A recording of the browser playground, a JavaScript copy of the algorithms.*
+
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser: run the searches on the map, and play tic-tac-toe against the provided MCTS, the changed one or a perfect player.
 
 ## Limitations
@@ -158,6 +162,7 @@ pytest -q tests
 python src/followups.py      # about 40 minutes on two cores
 python src/make_figures.py
 python src/make_demo.py
+python src/record_demo.py    # needs playwright
 python src/make_docs.py      # slides to PDF needs LibreOffice
 python src/make_notebook.py  # needs jupyter
 ```
