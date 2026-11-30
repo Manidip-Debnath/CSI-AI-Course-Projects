@@ -10,6 +10,7 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 |---|---|
 | [Assignment 1: MLP for nonlinear classification](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | A PyTorch network for data a straight line cannot separate, with claim checks and an interactive demo |
 | [Assignment 2: build and pre-train a GPT](AI-Projects/Assignment2-NanoGPT/) | A small GPT written from scratch and trained on TinyStories, with claim checks and a run explorer |
+| [Assignment 3: search and game-tree search](AI-Projects/Assignment3-Search-and-Games/) | A* route finding, minimax, alpha-beta and Monte Carlo tree search, with claim checks and a playground |
 
 ## Assignment 2: a GPT from scratch
 
@@ -18,6 +19,14 @@ Oakland University. Author: **Manidip Debnath**. Student coursework, not an offi
 The final model scores 0.7016 nats per character against 0.7478 for the baseline, but on equal 128-character windows it scores 0.7532: the gain comes from how the score is measured. A later test on unused text with three seeds found the same.
 
 [Project page](AI-Projects/Assignment2-NanoGPT/) | [One-page summary](AI-Projects/Assignment2-NanoGPT/docs/SUMMARY.md)
+
+## Assignment 3: search and games
+
+![Uniform-cost search and A* expanding cities](AI-Projects/Assignment3-Search-and-Games/figures/anim/astar_race.gif)
+
+A* finds the optimal routes and stays optimal on all 380 city pairs. The two changes to Monte Carlo tree search help a lot, but at 1,000 simulations they still lose some games to a perfect player.
+
+[Project page](AI-Projects/Assignment3-Search-and-Games/) | [One-page summary](AI-Projects/Assignment3-Search-and-Games/docs/SUMMARY.md)
 
 ## Scoreboard: what testing showed
 
@@ -35,8 +44,11 @@ The final model scores 0.7016 nats per character against 0.7478 for the baseline
 | 2 | Held-out test: is the final setting better on unused text? | Equal windows: 0.7637 against 0.7620, three seeds | No advantage found |
 | 2 | The causal mask hides future characters | Earlier outputs moved by zero | Holds |
 | 2 | RoPE helps | Better at 35% of budget, worse at full | Depends on budget |
+| 3 | A* is optimal and expands less than uniform-cost | All 380 city pairs optimal; never more expansions | Holds |
+| 3 | From depth 5 the cut-off player never loses | Checked against every opponent reply | Holds |
+| 3 | Both MCTS changes give the best possible result | Lost 12 of 300 at 1,000 simulations, 0 at 3,000 | Needs more simulations |
 
-Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
+Details: [follow-up experiments](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/FOLLOWUPS.md) | [held-out test of the GPT](AI-Projects/Assignment2-NanoGPT/docs/RETRAIN.md) | [trained GPT playground (download, then open)](AI-Projects/Assignment2-NanoGPT/docs/playground.html) | [search and tic-tac-toe playground (download, then open)](AI-Projects/Assignment3-Search-and-Games/docs/demo.html) | [template for the next assignment](AI-Projects/_Assignment-Template/)
 
 [Assignment 1 project page](AI-Projects/Assignment1-MLP-Nonlinear-Classification/) | [One-page summary](AI-Projects/Assignment1-MLP-Nonlinear-Classification/docs/SUMMARY.md)
 
