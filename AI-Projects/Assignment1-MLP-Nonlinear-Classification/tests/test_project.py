@@ -53,6 +53,13 @@ def test_saved_weights_give_the_saved_probabilities():
     assert sum(map(sum, r["confusion"])) == 600
 
 
+def test_distance_to_nearest_point():
+    from abstain import nearest
+    ref = np.array([[0.0, 0.0], [3.0, 4.0]])
+    assert np.allclose(nearest(np.array([[0.0, 1.0], [3.0, 3.0]]), ref), [1, 1])
+    assert np.allclose(nearest(ref, ref, skip_self=True), [5, 5])
+
+
 def test_submitted_predictions_format():
     rows = (ROOT / "submission/assignment1_manidipdeb_predictions.csv").read_text().split()
     assert rows[0] == "id,predicted_label" and len(rows) == 1501
@@ -61,7 +68,7 @@ def test_submitted_predictions_format():
 
 def test_demo_is_self_contained():
     page = (ROOT / "docs/demo.html").read_text()
-    assert "__WEIGHTS__" not in page
+    assert "__WEIGHTS__" not in page and "__MASK__" not in page
     assert "<script src=" not in page and "https://" not in page
 
 

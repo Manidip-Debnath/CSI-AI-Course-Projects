@@ -22,7 +22,7 @@ AI assistance (Claude) was used to build the extension.
 ## Interactive demo
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs no server or internet connection.
 
-- **Trained network:** point at the map to read the probability, and zoom out to see what happens outside the data.
+- **Trained network:** point at the map to read the probability. Areas far from the training data are greyed out as "don't know".
 - **Compare and replay:** train two networks side by side, replay training epoch by epoch and see what each first-layer unit responds to.
 - **Train it yourself:** change layers, units, activation and learning rate, and watch the boundary form on synthetic points, your own clicks or your own CSV.
 
@@ -85,6 +85,20 @@ The dashed box is the range of the training data. Colours far outside it are ext
 
 Other plots: [calibration](figures/07_calibration.png), [models](figures/08_models.png), [label noise](figures/09_label_noise.png), [small networks](figures/10_small_networks.png). Code: [`src/more_experiments.py`](src/more_experiments.py).
 
+## When to say "don't know"
+Ten networks, five held-out test splits of 600 rows each.
+
+| Rule | Rows answered | Accuracy on answered | Accuracy on skipped |
+|---|---|---|---|
+| Answer everything | 100% | 95.2% | - |
+| Skip if the networks disagree | 97.2% | 96.3% | 58.3% |
+| Skip if far from the training data | 98.8% | 95.2% | 97.3% |
+| Skip if either | 96.2% | 96.2% | 69.6% |
+
+Disagreement picks out rows that are likely to be wrong. The distance rule does not improve accuracy on data like the training data; it is a guard for unfamiliar inputs, where there are no labels to measure it. It matters because 87% of far-away grid points get the same answer from all ten networks.
+
+![Where the model says it does not know](figures/11_dont_know.png)
+
 ## Limitations
 - One synthetic two-feature dataset; nothing here shows how the method does elsewhere.
 - The test set has no labels, so test accuracy is unknown.
@@ -96,6 +110,8 @@ Other plots: [calibration](figures/07_calibration.png), [models](figures/08_mode
 ```
 pip install -r requirements.txt
 python src/experiments.py
+python src/more_experiments.py
+python src/abstain.py
 python src/make_figures.py
 python src/make_demo.py
 python src/make_docs.py

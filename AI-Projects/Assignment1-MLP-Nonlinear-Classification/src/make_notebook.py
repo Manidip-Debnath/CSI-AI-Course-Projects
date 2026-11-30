@@ -23,6 +23,15 @@ nb.cells = [
     md("![outside](../figures/04_outside_data.png)"),
     md("## 4. Validation optimism and cross-validation"),
     code("R['checkpoint_optimism'], R['cross_validation']"),
+    md("## 5. Follow-up experiments\nNumbers come from `results/more_results.json`, made by `src/more_experiments.py`."),
+    code("M = json.load(open('../results/more_results.json'))\nM['disagreement'], M['calibration']"),
+    md("![disagreement](../figures/06_disagreement.png)\n\n![calibration](../figures/07_calibration.png)\n\nTemperature scaling did not clearly help."),
+    code("pd.DataFrame(M['models']).T"),
+    md("![models](../figures/08_models.png)"),
+    code("pd.DataFrame(M['label_noise']).T"),
+    md("![noise](../figures/09_label_noise.png)"),
+    code("M['small_networks']  # one run each"),
+    md("![small](../figures/10_small_networks.png)"),
 ]
 NotebookClient(nb, timeout=300, resources={"metadata": {"path": str(mlp.ROOT / "notebooks")}}).execute()
 nbf.write(nb, mlp.ROOT / "notebooks/A1_extensions.ipynb")

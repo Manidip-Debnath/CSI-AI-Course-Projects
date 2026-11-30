@@ -51,6 +51,26 @@ LIMITS = ["One synthetic two-feature dataset; nothing here shows how the method 
           "Comparisons between settings use validation accuracy at the best epoch, so absolute values are a little optimistic.",
           "Most comparisons use 10 or 20 seeds and no significance test."]
 
+M = json.loads((ROOT / "results/more_results.json").read_text())
+mods, noise, cal, dis, small = M["models"], M["label_noise"], M["calibration"], M["disagreement"], M["small_networks"]
+FOLLOW = [["Question", "Result"],
+          ["Where do 20 networks disagree?",
+           f"{pc(dis['any_disagreement_inside_box'])} of grid points inside the training range box, {pc(dis['any_disagreement_outside_box'])} outside"],
+          ["Does temperature scaling help calibration?",
+           f"No clear gain: calibration error {cal['before']['ece']:.3f} before, {cal['after']['ece']:.3f} after (300 held-back rows)"],
+          ["Do other models do better?",
+           "No clear difference over 10 splits: " + ", ".join(f"{k} {pc(v['mean'])}" for k, v in mods.items())],
+          ["What if training labels are wrong?",
+           f"Little change: {pc(noise['0.00']['mean'])} with none flipped, {pc(noise['0.30']['mean'])} with 30% flipped at random"],
+          ["How small can it be?",
+           f"Single runs: 2, 4 and 8 units give {pc(small['2'])}, {pc(small['4'])}, {pc(small['8'])}; "
+           f"over 10 seeds 2 units averaged {pc(sizes['2']['best_mean'])}"]]
+
+DK = json.loads((ROOT / "results/abstain.json").read_text())["rules"]
+ABSTAIN = [["Rule", "Rows answered", "Accuracy on answered", "Accuracy on skipped"]] + [
+    [k.capitalize(), pc(v["coverage"]), pc(v["accuracy_answered"]),
+     "-" if v["accuracy_abstained"] is None else pc(v["accuracy_abstained"])] for k, v in DK.items()]
+
 # ---------------- README ----------------
 readme = f"""<p align="center"><img src="assets/banner.png" alt="Oakland University student project banner" width="100%"></p>
 
@@ -76,7 +96,7 @@ AI assistance (Claude) was used to build the extension.
 ## Interactive demo
 Download [`docs/demo.html`](docs/demo.html) and open it in a browser. It needs no server or internet connection.
 
-- **Trained network:** point at the map to read the probability, and zoom out to see what happens outside the data.
+- **Trained network:** point at the map to read the probability. Areas far from the training data are greyed out as "don't know".
 - **Compare and replay:** train two networks side by side, replay training epoch by epoch and see what each first-layer unit responds to.
 - **Train it yourself:** change layers, units, activation and learning rate, and watch the boundary form on synthetic points, your own clicks or your own CSV.
 
@@ -123,6 +143,20 @@ The dashed box is the range of the training data. Colours far outside it are ext
 
 Other plots: [calibration](figures/07_calibration.png), [models](figures/08_models.png), [label noise](figures/09_label_noise.png), [small networks](figures/10_small_networks.png). Code: [`src/more_experiments.py`](src/more_experiments.py).
 
+## When to say "don't know"
+Ten networks, five held-out test splits of 600 rows each.
+
+| Rule | Rows answered | Accuracy on answered | Accuracy on skipped |
+|---|---|---|---|
+| Answer everything | 100% | 95.2% | - |
+| Skip if the networks disagree | 97.2% | 96.3% | 58.3% |
+| Skip if far from the training data | 98.8% | 95.2% | 97.3% |
+| Skip if either | 96.2% | 96.2% | 69.6% |
+
+Disagreement picks out rows that are likely to be wrong. The distance rule does not improve accuracy on data like the training data; it is a guard for unfamiliar inputs, where there are no labels to measure it. It matters because 87% of far-away grid points get the same answer from all ten networks.
+
+![Where the model says it does not know](figures/11_dont_know.png)
+
 ## Limitations
 """ + "\n".join(f"- {m}" for m in LIMITS) + """
 
@@ -131,6 +165,8 @@ Other plots: [calibration](figures/07_calibration.png), [models](figures/08_mode
 ```
 pip install -r requirements.txt
 python src/experiments.py
+python src/more_experiments.py
+python src/abstain.py
 python src/make_figures.py
 python src/make_demo.py
 python src/make_docs.py
@@ -169,6 +205,7 @@ pytest -q tests
 data/ (not stored)
   -> src/mlp.py            model, training, rerun of the submitted cells
   -> src/experiments.py    -> results/results.json, *.npz, model.pt
+  -> src/more_experiments.py -> results/more_results.json, figures/06-10, training.gif
   -> src/make_figures.py   -> figures/
   -> src/make_demo.py      -> docs/demo.html   (from src/demo_template.html)
   -> src/make_docs.py      -> README.md, docs/report, slides, scope, map
@@ -191,6 +228,15 @@ style.report(ROOT / "docs/A1_extension_report.pdf", TITLE + ": extension report"
     ("Outside the training data", [MORE[4], "A high probability far from the data is not evidence that the answer is right."], None,
      ["04_outside_data.png"]),
     ("Other results", [MORE[0], MORE[3], MORE[5]], None, ["05_reliability.png"]),
+    ("Follow-up experiments", ["Added after the claim checks; same data. Label-noise results use the last epoch."], FOLLOW,
+     ["06_disagreement.png"]),
+    ("Calibration and other models", ["Temperature was fitted on 300 validation rows and checked on the other 300."], None,
+     ["07_calibration.png", "08_models.png"]),
+    ("Label noise and small networks", ["The small-network panels are one run each."], None,
+     ["09_label_noise.png", "10_small_networks.png"]),
+    ("When to say \"don't know\"", ["Ten networks, five held-out test splits of 600 rows.",
+                                    "Disagreement finds likely errors. Distance does not improve accuracy on data like the training data; "
+                                    "it is a guard for unfamiliar inputs."], ABSTAIN, ["11_dont_know.png"]),
     ("Limitations", LIMITS, None, []),
 ])
 
@@ -212,6 +258,13 @@ d.chart("A line is not enough", "01_baselines.png")
 d.chart("Standardisation", "02_scaling.png", "Raw inputs here already have a spread close to 1")
 d.chart("How small can the network be?", "03_sizes.png")
 d.chart("Outside the training data", "04_outside_data.png", "Dashed box: range of the training data")
+d.image("Where 20 networks disagree", ROOT / "figures/06_disagreement.png")
+d.image("Calibration: temperature scaling did not clearly help", ROOT / "figures/07_calibration.png")
+d.image("Other models: no clear difference", ROOT / "figures/08_models.png")
+d.image("Randomly flipped labels", ROOT / "figures/09_label_noise.png")
+d.image("Small networks", ROOT / "figures/10_small_networks.png")
+d.table("When to say \"don't know\"", ABSTAIN, "Disagreement finds likely errors; distance guards against unfamiliar inputs")
+d.image("Grey: the model does not know", ROOT / "figures/11_dont_know.png")
 d.image("Interactive demo", ROOT / "figures/demo_playground.png")
 d.bullets("Limitations", LIMITS)
 d.bullets("Takeaways", ["A small nonlinear network solves what a line cannot", "Test an explanation before writing it down",
