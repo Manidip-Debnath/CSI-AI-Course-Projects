@@ -2,6 +2,15 @@
 
 # AI Course Projects
 
+<p align="left">
+  <a href="https://github.com/Manidip-Debnath/CSI-AI-Course-Projects/actions/workflows/tests.yml"><img alt="CI" src="https://github.com/Manidip-Debnath/CSI-AI-Course-Projects/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="language Python" src="https://img.shields.io/badge/language-Python-887149?logo=python&logoColor=white">
+  <img alt="framework PyTorch" src="https://img.shields.io/badge/framework-PyTorch-111111?logo=pytorch&logoColor=white">
+  <img alt="library NumPy" src="https://img.shields.io/badge/library-NumPy-111111?logo=numpy&logoColor=white">
+  <img alt="assignments 7" src="https://img.shields.io/badge/assignments-7-887149">
+  <img alt="AI course Oakland University" src="https://img.shields.io/badge/AI%20course-Oakland%20University-111111">
+</p>
+
 Oakland University. Author: **Manidip Debnath**. Student coursework, not an official university publication. The OU name and logos identify the course only and remain the university's trademarks.
 
 ## Projects
